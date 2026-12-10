@@ -32,7 +32,8 @@ use super::error_codes::EXT_FUNCTION_NOT_AVAILABLE;
 use super::info_type::InfoType;
 use super::{api_info_size, api_info_value, api_info_vector};
 
-use libc::{c_char, c_void, size_t};
+use libc::{c_void, size_t};
+use std::ffi::CString;
 use std::mem;
 use std::ptr;
 
@@ -163,12 +164,32 @@ pub fn get_platform_info(
     }
 }
 
-
+/// Gets an extension function pointer.
+/// Calls `clGetExtensionFunctionAddressForPlatform` to get the extension function pointer for the platform.
+///
+/// * `platform` - the `cl_platform_id` of the `OpenCL` platform.
+/// * `function_name` - the extension function name.
+///
+/// returns a Result containing the extension function pointer as a const void pointer.
+///
+/// Note: a non-NULL return value does NOT guarantee that the extension function is
+/// actually supported by the platform.
+///
+/// # Panics
+///
+/// If `function_name` cannot be converted to a `CString`.
 pub fn get_extension_function_address_for_platform(
     platform: cl_platform_id,
-    func_name: *const c_char,
-) -> Result<*mut c_void, cl_int> {
-    let ptr = unsafe { cl_call!(clGetExtensionFunctionAddressForPlatform(platform, func_name)) };
+    function_name: &str,
+) -> Result<*const c_void, cl_int> {
+    let func_name = CString::new(function_name)
+        .expect("Could not convert extension function name to CString")
+        .into_raw();
+    let ptr = unsafe {
+        cl_call!(clGetExtensionFunctionAddressForPlatform(
+            platform, func_name
+        ))
+    };
     if ptr.is_null() {
         Err(EXT_FUNCTION_NOT_AVAILABLE)
     } else {
@@ -180,7 +201,6 @@ pub fn get_extension_function_address_for_platform(
 mod tests {
     use super::*;
     use crate::error_codes::error_text;
-    use std::ffi::CString;
 
     #[test]
     fn test_get_platform_info() {
@@ -267,9 +287,8 @@ mod tests {
 
         // Choose the first platform
         let platform_id = platform_ids[0];
-        let func_name = CString::new("clImportMemoryARM").unwrap().into_raw();
 
-        let value = get_extension_function_address_for_platform(platform_id, func_name);
+        let value = get_extension_function_address_for_platform(platform_id, "clImportMemoryARM");
         if value.is_err() {
             assert_eq!(Err(EXT_FUNCTION_NOT_AVAILABLE), value);
         } else {

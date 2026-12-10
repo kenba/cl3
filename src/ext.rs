@@ -39,6 +39,19 @@ use std::mem;
 #[allow(unused_imports)]
 use std::ptr;
 
+#[allow(unused_macros)]
+macro_rules! cl_call_ext {
+    ($platform:expr, $func:ident($($arg:expr),* $(,)?), $fn_type:ty) => {{
+        let ptr =  $crate::platform::get_extension_function_address_for_platform($platform, stringify!($func))?;
+        if ptr.is_null() {
+            cl_call!($func($($arg),*))
+        } else {
+            let extension_function: $fn_type = unsafe { std::mem::transmute(ptr) };
+            extension_function($($arg),*)
+        }
+    }}
+}
+
 pub const CL_KHR_ICD: &str = "cl_khr_icd";
 
 #[cfg(any(feature = "cl_khr_command_buffer", feature = "dynamic"))]
