@@ -499,6 +499,17 @@ pub fn get_device_info(
     }
 }
 
+/// Get the platform id for an `OpenCL` device.
+///
+/// * `device` - the `cl_device_id` of the `OpenCL` device.
+///
+/// returns a Result containing the platform id
+/// or the error code from the `OpenCL` C API function.
+pub fn get_platform_id(device: cl_device_id) -> Result<cl_platform_id, cl_int> {
+    let value = get_device_info(device, CL_DEVICE_PLATFORM)?;
+    Ok(intptr_t::from(value) as cl_platform_id)
+}
+
 /// Convert a u8 slice (e.g. from `get_device_info`) into a `cl_amd_device_topology structure`.
 ///
 /// # Panics
@@ -1850,6 +1861,19 @@ mod tests {
                     value
                 );
                 assert!(0 < value);
+            }
+        }
+    }
+
+    #[test]
+    fn test_get_platform_id() {
+        let platform_ids = get_platform_ids().unwrap();
+        for id in platform_ids {
+            let device_ids = get_device_ids(id, CL_DEVICE_TYPE_ALL).unwrap();
+            if !device_ids.is_empty() {
+                let device_id = device_ids[0];
+                let platform_id = get_platform_id(device_id).unwrap();
+                assert_eq!(id, platform_id);
             }
         }
     }

@@ -21,9 +21,11 @@
 pub use opencl_sys::{
     CL_CONTEXT_DEVICES, CL_CONTEXT_INTEROP_USER_SYNC, CL_CONTEXT_NUM_DEVICES, CL_CONTEXT_PLATFORM,
     CL_CONTEXT_PROPERTIES, CL_CONTEXT_REFERENCE_COUNT, CL_INVALID_VALUE, CL_SUCCESS, cl_context,
-    cl_context_info, cl_context_properties, cl_device_id, cl_device_type, cl_int, cl_uint,
+    cl_context_info, cl_context_properties, cl_device_id, cl_device_type, cl_int, cl_platform_id,
+    cl_uint,
 };
 
+// use super::device::get_platform;
 use super::info_type::InfoType;
 use super::{api_info_size, api_info_value, api_info_vector};
 use libc::{c_char, c_void, intptr_t, size_t};
@@ -187,6 +189,33 @@ pub fn get_context_info(
     }
 }
 
+/// Get the list of devices in a context.
+/// Calls clGetContextInfo to get the device ids in the context.
+///
+/// * `context` - the `cl_context` of the `OpenCL` context.
+///
+/// returns a Result containing a `Vec` device ids
+/// or the error code from the `OpenCL` C API function.
+pub fn get_devices(context: cl_context) -> Result<Vec<cl_device_id>, cl_int> {
+    let dev_ptrs: Vec<intptr_t> = get_context_info(context, CL_CONTEXT_DEVICES)?.into();
+    let devices = dev_ptrs
+        .iter()
+        .map(|ptr| *ptr as cl_device_id)
+        .collect::<Vec<cl_device_id>>();
+    Ok(devices)
+}
+
+/// Get the platform id for a context.
+///
+/// * `context` - the `cl_context` of the `OpenCL` context.
+///
+/// returns a Result containing the platform id
+/// or the error code from the `OpenCL` C API function.
+pub fn get_platform_id(context: cl_context) -> Result<cl_platform_id, cl_int> {
+    let devices = get_devices(context)?;
+    crate::device::get_platform_id(devices[0])
+}
+
 /// Register a callback function with a context that is called when the `context` is destroyed.
 /// Calls `clSetContextDestructorCallback`.
 /// `CL_VERSION_3_0`
@@ -258,5 +287,25 @@ mod tests {
         assert!(0 < value);
 
         unsafe { release_context(context).unwrap() };
+    }
+
+    #[test]
+    fn test_get_platform_id() {
+        let platform_ids = get_platform_ids().unwrap();
+
+        // Choose the first platform
+        let platform_id = platform_ids[0];
+
+        let device_ids = get_device_ids(platform_id, CL_DEVICE_TYPE_GPU).unwrap();
+        assert!(0 < device_ids.len());
+
+        let context = create_context(&device_ids, ptr::null(), None, ptr::null_mut());
+        let context = context.unwrap();
+
+        let dev_ids = get_devices(context).unwrap();
+        assert_eq!(device_ids, dev_ids);
+
+        let id = get_platform_id(context).unwrap();
+        assert_eq!(platform_id, id);
     }
 }
