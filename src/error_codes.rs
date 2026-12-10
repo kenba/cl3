@@ -59,6 +59,7 @@ use thiserror::Error;
 
 pub const DLOPEN_RUNTIME_LOAD_FAILED: cl_int = -2000;
 pub const DLOPEN_FUNCTION_NOT_AVAILABLE: cl_int = -2001;
+pub const EXT_FUNCTION_NOT_AVAILABLE: cl_int = -2002;
 
 #[allow(clippy::too_many_lines)]
 #[must_use]
@@ -178,6 +179,8 @@ pub const fn error_text(error_code: cl_int) -> &'static str {
         DLOPEN_RUNTIME_LOAD_FAILED => "DLOPEN_RUNTIME_LOAD_FAILED",
         #[cfg(feature = "dynamic")]
         DLOPEN_FUNCTION_NOT_AVAILABLE => "DLOPEN_FUNCTION_NOT_AVAILABLE",
+
+        EXT_FUNCTION_NOT_AVAILABLE => "EXT_FUNCTION_NOT_AVAILABLE",
 
         _ => "UNKNOWN_ERROR",
     }

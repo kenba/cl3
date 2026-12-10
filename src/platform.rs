@@ -1,4 +1,4 @@
-// Copyright (c) 2020-2025 Via Technology Ltd.
+// Copyright (c) 2020-2026 Via Technology Ltd.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -28,11 +28,11 @@ pub use opencl_sys::{
 };
 
 #[allow(unused_imports)]
-use super::error_codes::DLOPEN_FUNCTION_NOT_AVAILABLE;
+use super::error_codes::EXT_FUNCTION_NOT_AVAILABLE;
 use super::info_type::InfoType;
 use super::{api_info_size, api_info_value, api_info_vector};
 
-use libc::{c_void, size_t};
+use libc::{c_char, c_void, size_t};
 use std::mem;
 use std::ptr;
 
@@ -163,10 +163,24 @@ pub fn get_platform_info(
     }
 }
 
+
+pub fn get_extension_function_address_for_platform(
+    platform: cl_platform_id,
+    func_name: *const c_char,
+) -> Result<*mut c_void, cl_int> {
+    let ptr = unsafe { cl_call!(clGetExtensionFunctionAddressForPlatform(platform, func_name)) };
+    if ptr.is_null() {
+        Err(EXT_FUNCTION_NOT_AVAILABLE)
+    } else {
+        Ok(ptr)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::error_codes::error_text;
+    use std::ffi::CString;
 
     #[test]
     fn test_get_platform_info() {
@@ -244,6 +258,22 @@ mod tests {
             let value = Vec::<cl_name_version>::from(value);
             println!("CL_PLATFORM_EXTENSIONS_WITH_VERSION count: {}", value.len());
             assert!(0 < value.len());
+        }
+    }
+
+    #[test]
+    fn test_get_extension_function_address_for_platform() {
+        let platform_ids = get_platform_ids().unwrap();
+
+        // Choose the first platform
+        let platform_id = platform_ids[0];
+        let func_name = CString::new("clImportMemoryARM").unwrap().into_raw();
+
+        let value = get_extension_function_address_for_platform(platform_id, func_name);
+        if value.is_err() {
+            assert_eq!(Err(EXT_FUNCTION_NOT_AVAILABLE), value);
+        } else {
+            assert!(!value.unwrap().is_null());
         }
     }
 }
