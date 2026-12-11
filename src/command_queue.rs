@@ -28,8 +28,8 @@ pub use opencl_sys::{
     CL_QUEUE_OUT_OF_ORDER_EXEC_MODE_ENABLE, CL_QUEUE_PROFILING_ENABLE, CL_QUEUE_PROPERTIES,
     CL_QUEUE_PROPERTIES_ARRAY, CL_QUEUE_REFERENCE_COUNT, CL_QUEUE_SIZE, CL_SUCCESS, cl_bool,
     cl_command_queue, cl_command_queue_info, cl_command_queue_properties, cl_context, cl_device_id,
-    cl_event, cl_int, cl_kernel, cl_map_flags, cl_mem, cl_mem_migration_flags, cl_queue_properties,
-    cl_uint, cl_ulong,
+    cl_event, cl_int, cl_kernel, cl_map_flags, cl_mem, cl_mem_migration_flags, cl_platform_id,
+    cl_queue_properties, cl_uint, cl_ulong,
 };
 
 use super::info_type::InfoType;
@@ -225,6 +225,29 @@ pub fn get_command_queue_info(
             Ok(InfoType::VecUchar(get_command_queue_data(command_queue, param_name)?))
         }
     }
+}
+
+/// Get the device for a command queue.
+/// Calls clGetCommandQueueInfo to get the device id for the command queue.
+///
+/// * `command_queue` - the `OpenCL` command-queue.
+///
+/// returns a Result containing the device id
+/// or the error code from the `OpenCL` C API function.
+pub fn get_device(command_queue: cl_command_queue) -> Result<cl_device_id, cl_int> {
+    let value = get_command_queue_info(command_queue, CL_QUEUE_DEVICE)?;
+    Ok(intptr_t::from(value) as cl_device_id)
+}
+
+/// Get the platform id for a command queue.
+///
+/// * `command_queue` - the `OpenCL` command-queue.
+///
+/// returns a Result containing the platform id
+/// or the error code from the `OpenCL` C API function.
+pub fn get_platform_id(command_queue: cl_command_queue) -> Result<cl_platform_id, cl_int> {
+    let device = get_device(command_queue)?;
+    crate::device::get_platform_id(device)
 }
 
 /// Flush commands to a device.
@@ -1203,6 +1226,12 @@ mod tests {
             }
             Err(e) => println!("OpenCL error, CL_QUEUE_PROPERTIES_ARRAY: {}", error_text(e)),
         };
+
+        let value = get_device(queue).unwrap();
+        assert_eq!(device_id, value as cl_device_id);
+
+        let value = get_platform_id(queue).unwrap();
+        assert_eq!(platform_id, value as cl_platform_id);
 
         unsafe {
             release_command_queue(queue).unwrap();
