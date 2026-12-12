@@ -30,6 +30,7 @@ pub use opencl_sys::*;
 use super::error_codes::DLOPEN_FUNCTION_NOT_AVAILABLE;
 #[allow(unused_imports)]
 use super::info_type::InfoType;
+use super::platform::get_extension_function_address_for_platform;
 #[allow(unused_imports)]
 use super::{api_info_size, api_info_value, api_info_vector};
 #[allow(unused_imports)]
@@ -39,15 +40,15 @@ use std::mem;
 #[allow(unused_imports)]
 use std::ptr;
 
-#[allow(unused_macros)]
 macro_rules! cl_call_ext {
     ($platform:expr, $func:ident($($arg:expr),* $(,)?), $fn_type:ty) => {{
-        let ptr =  $crate::platform::get_extension_function_address_for_platform($platform, stringify!($func))?;
-        if ptr.is_null() {
-            cl_call!($func($($arg),*))
-        } else {
+        if let Ok(ptr) = get_extension_function_address_for_platform($platform, stringify!($func)) {
+            // Found the extension function pointer
             let extension_function: $fn_type = unsafe { std::mem::transmute(ptr) };
             extension_function($($arg),*)
+        } else {
+            // call the ICD function
+            cl_call!($func($($arg),*))
         }
     }}
 }
@@ -1251,15 +1252,15 @@ pub unsafe fn import_memory_arm(
     memory: *mut c_void,
     size: size_t,
 ) -> Result<cl_mem, cl_int> {
+    let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
-    let mem: cl_mem = cl_call!(clImportMemoryARM(
-        context,
-        flags,
-        properties,
-        memory,
-        size,
-        &raw mut status
-    ));
+    let mem: cl_mem = unsafe {
+        cl_call_ext!(
+            platform,
+            clImportMemoryARM(context, flags, properties, memory, size, &raw mut status),
+            clImportMemoryARM_t
+        )
+    };
     if CL_SUCCESS == status {
         Ok(mem)
     } else {
