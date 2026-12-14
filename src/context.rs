@@ -307,5 +307,7 @@ mod tests {
 
         let id = get_platform_id(context).unwrap();
         assert_eq!(platform_id, id);
+
+        unsafe { release_context(context).unwrap() };
     }
 }

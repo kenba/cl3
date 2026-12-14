@@ -44,8 +44,10 @@ macro_rules! cl_call_ext {
     ($platform:expr, $func:ident($($arg:expr),* $(,)?), $fn_type:ty) => {{
         if let Ok(ptr) = get_extension_function_address_for_platform($platform, stringify!($func)) {
             // Found the extension function pointer
-            let extension_function: $fn_type = unsafe { std::mem::transmute(ptr) };
-            extension_function($($arg),*)
+            unsafe {
+                let extension_function: $fn_type = std::mem::transmute(ptr);
+                extension_function($($arg),*)
+            }
         } else {
             // call the ICD function
             cl_call!($func($($arg),*))
@@ -1146,14 +1148,13 @@ pub fn create_semaphore_with_properties_khr(
     context: cl_context,
     sema_props: *const cl_semaphore_properties_khr,
 ) -> Result<cl_semaphore_khr, cl_int> {
+    let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
-    let semaphore: cl_semaphore_khr = unsafe {
-        cl_call!(clCreateSemaphoreWithPropertiesKHR(
-            context,
-            sema_props,
-            &raw mut status
-        ))
-    };
+    let semaphore: cl_semaphore_khr = cl_call_ext!(
+        platform,
+        clCreateSemaphoreWithPropertiesKHR(context, sema_props, &raw mut status),
+        clCreateSemaphoreWithPropertiesKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(semaphore)
     } else {
@@ -1254,13 +1255,11 @@ pub unsafe fn import_memory_arm(
 ) -> Result<cl_mem, cl_int> {
     let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
-    let mem: cl_mem = unsafe {
-        cl_call_ext!(
-            platform,
-            clImportMemoryARM(context, flags, properties, memory, size, &raw mut status),
-            clImportMemoryARM_t
-        )
-    };
+    let mem: cl_mem = cl_call_ext!(
+        platform,
+        clImportMemoryARM(context, flags, properties, memory, size, &raw mut status),
+        clImportMemoryARM_t
+    );
     if CL_SUCCESS == status {
         Ok(mem)
     } else {
@@ -2195,5 +2194,51 @@ pub fn set_perf_hint_qcom(context: cl_context, perf_hint: cl_perf_hint_qcom) -> 
         Ok(())
     } else {
         Err(status)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::context::{create_context, release_context};
+    use crate::device::{CL_DEVICE_TYPE_GPU, get_device_ids};
+    use crate::error_codes::error_text;
+    use crate::platform::get_platform_ids;
+    pub use opencl_sys::{
+        CL_SEMAPHORE_TYPE_BINARY_KHR, CL_SEMAPHORE_TYPE_KHR, cl_semaphore_properties_khr,
+    };
+
+    #[test]
+    fn test_create_semaphore() {
+        let platform_ids = get_platform_ids().unwrap();
+
+        // Choose the first platform
+        let platform_id = platform_ids[0];
+
+        let device_ids = get_device_ids(platform_id, CL_DEVICE_TYPE_GPU).unwrap();
+        assert!(0 < device_ids.len());
+
+        let context = create_context(&device_ids, ptr::null(), None, ptr::null_mut());
+        let context = context.unwrap();
+
+        let sema_props: Vec<cl_semaphore_properties_khr> = vec![
+            CL_SEMAPHORE_TYPE_KHR.into(),
+            CL_SEMAPHORE_TYPE_BINARY_KHR.into(),
+            0,
+        ];
+        match create_semaphore_with_properties_khr(context, sema_props.as_ptr()) {
+            Ok(value) => {
+                println!("create_semaphore_with_properties_khr: {:?}", value)
+            }
+            Err(e) => {
+                println!(
+                    "OpenCL error, create_semaphore_with_properties_khr: {}",
+                    error_text(e)
+                );
+                assert_eq!(e, DLOPEN_FUNCTION_NOT_AVAILABLE)
+            }
+        }
+
+        unsafe { release_context(context).unwrap() };
     }
 }
