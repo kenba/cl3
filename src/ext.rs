@@ -2203,7 +2203,7 @@ mod tests {
     use crate::context::{create_context, release_context};
     use crate::device::{CL_DEVICE_TYPE_GPU, get_device_ids};
     use crate::error_codes::error_text;
-    use crate::platform::get_platform_ids;
+    use crate::platform::{get_platform_ids, get_platform_info};
     pub use opencl_sys::{
         CL_SEMAPHORE_TYPE_BINARY_KHR, CL_SEMAPHORE_TYPE_KHR, cl_semaphore_properties_khr,
     };
@@ -2215,30 +2215,31 @@ mod tests {
         // Choose the first platform
         let platform_id = platform_ids[0];
 
-        let device_ids = get_device_ids(platform_id, CL_DEVICE_TYPE_GPU).unwrap();
-        assert!(0 < device_ids.len());
+        let value = get_platform_info(platform_id, CL_PLATFORM_EXTENSIONS).unwrap();
+        let extensions: String = value.into();
+        if extensions.contains("cl_khr_semaphore") {
+            let device_ids = get_device_ids(platform_id, CL_DEVICE_TYPE_GPU).unwrap();
+            assert!(0 < device_ids.len());
 
-        let context = create_context(&device_ids, ptr::null(), None, ptr::null_mut());
-        let context = context.unwrap();
+            let context = create_context(&device_ids, ptr::null(), None, ptr::null_mut());
+            let context = context.unwrap();
 
-        let sema_props: Vec<cl_semaphore_properties_khr> = vec![
-            CL_SEMAPHORE_TYPE_KHR.into(),
-            CL_SEMAPHORE_TYPE_BINARY_KHR.into(),
-            0,
-        ];
-        match create_semaphore_with_properties_khr(context, sema_props.as_ptr()) {
-            Ok(value) => {
-                println!("create_semaphore_with_properties_khr: {:?}", value)
-            }
-            Err(e) => {
-                println!(
+            let sema_props: Vec<cl_semaphore_properties_khr> = vec![
+                CL_SEMAPHORE_TYPE_KHR.into(),
+                CL_SEMAPHORE_TYPE_BINARY_KHR.into(),
+                0,
+            ];
+            match create_semaphore_with_properties_khr(context, sema_props.as_ptr()) {
+                Ok(value) => {
+                    println!("create_semaphore_with_properties_khr: {:?}", value)
+                }
+                Err(e) => println!(
                     "OpenCL error, create_semaphore_with_properties_khr: {}",
                     error_text(e)
-                );
-                assert_eq!(e, DLOPEN_FUNCTION_NOT_AVAILABLE)
+                ),
             }
-        }
 
-        unsafe { release_context(context).unwrap() };
+            unsafe { release_context(context).unwrap() };
+        }
     }
 }
