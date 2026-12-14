@@ -30,8 +30,8 @@ jobs:
         sudo apt-get update
         sudo apt-get install \
           intel-opencl-icd \
-          linux-firmware-intel-graphics
-        sudo apt-get install ocl-icd-opencl-dev
+          linux-firmware-intel-graphics \
+          ocl-icd-opencl-dev
 
     - uses: actions/checkout@v7
     - name: Install Rust
