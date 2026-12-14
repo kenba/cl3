@@ -63,15 +63,18 @@ pub fn create_command_buffer_khr(
     queues: &[cl_command_queue],
     properties: *const cl_command_buffer_properties_khr,
 ) -> Result<cl_command_buffer_khr, cl_int> {
+    let platform = crate::command_queue::get_platform_id(queues[0])?;
     let mut status: cl_int = CL_INVALID_VALUE;
-    let buffer = unsafe {
-        cl_call!(clCreateCommandBufferKHR(
+    let buffer = cl_call_ext!(
+        platform,
+        clCreateCommandBufferKHR(
             queues.len() as cl_uint,
             queues.as_ptr(),
             properties,
             &raw mut status,
-        ))
-    };
+        ),
+        clCreateCommandBufferKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(buffer)
     } else {
@@ -147,15 +150,20 @@ pub unsafe fn command_barrier_with_wait_list_khr(
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
 ) -> Result<(), cl_int> {
-    let status: cl_int = cl_call!(clCommandBarrierWithWaitListKHR(
-        command_buffer,
-        command_queue,
-        properties,
-        sync_point_wait_list.len() as cl_uint,
-        sync_point_wait_list.as_ptr(),
-        sync_point,
-        mutable_handle,
-    ));
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clCommandBarrierWithWaitListKHR(
+            command_buffer,
+            command_queue,
+            properties,
+            sync_point_wait_list.len() as cl_uint,
+            sync_point_wait_list.as_ptr(),
+            sync_point,
+            mutable_handle,
+        ),
+        clCommandBarrierWithWaitListKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(())
     } else {
@@ -178,20 +186,25 @@ pub unsafe fn command_copy_buffer_khr(
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
 ) -> Result<(), cl_int> {
-    let status: cl_int = cl_call!(clCommandCopyBufferKHR(
-        command_buffer,
-        command_queue,
-        properties,
-        src_buffer,
-        dst_buffer,
-        src_offset,
-        dst_offset,
-        size,
-        sync_point_wait_list.len() as cl_uint,
-        sync_point_wait_list.as_ptr(),
-        sync_point,
-        mutable_handle,
-    ));
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clCommandCopyBufferKHR(
+            command_buffer,
+            command_queue,
+            properties,
+            src_buffer,
+            dst_buffer,
+            src_offset,
+            dst_offset,
+            size,
+            sync_point_wait_list.len() as cl_uint,
+            sync_point_wait_list.as_ptr(),
+            sync_point,
+            mutable_handle,
+        ),
+        clCommandCopyBufferKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(())
     } else {
@@ -218,24 +231,29 @@ pub unsafe fn command_copy_buffer_rect_khr(
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
 ) -> Result<(), cl_int> {
-    let status: cl_int = cl_call!(clCommandCopyBufferRectKHR(
-        command_buffer,
-        command_queue,
-        properties,
-        src_buffer,
-        dst_buffer,
-        src_origin,
-        dst_origin,
-        region,
-        src_row_pitch,
-        src_slice_pitch,
-        dst_row_pitch,
-        dst_slice_pitch,
-        sync_point_wait_list.len() as cl_uint,
-        sync_point_wait_list.as_ptr(),
-        sync_point,
-        mutable_handle,
-    ));
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clCommandCopyBufferRectKHR(
+            command_buffer,
+            command_queue,
+            properties,
+            src_buffer,
+            dst_buffer,
+            src_origin,
+            dst_origin,
+            region,
+            src_row_pitch,
+            src_slice_pitch,
+            dst_row_pitch,
+            dst_slice_pitch,
+            sync_point_wait_list.len() as cl_uint,
+            sync_point_wait_list.as_ptr(),
+            sync_point,
+            mutable_handle,
+        ),
+        clCommandCopyBufferRectKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(())
     } else {
@@ -258,20 +276,25 @@ pub unsafe fn command_copy_buffer_to_image_khr(
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
 ) -> Result<(), cl_int> {
-    let status: cl_int = cl_call!(clCommandCopyBufferToImageKHR(
-        command_buffer,
-        command_queue,
-        properties,
-        src_buffer,
-        dst_image,
-        src_offset,
-        dst_origin,
-        region,
-        sync_point_wait_list.len() as cl_uint,
-        sync_point_wait_list.as_ptr(),
-        sync_point,
-        mutable_handle,
-    ));
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clCommandCopyBufferToImageKHR(
+            command_buffer,
+            command_queue,
+            properties,
+            src_buffer,
+            dst_image,
+            src_offset,
+            dst_origin,
+            region,
+            sync_point_wait_list.len() as cl_uint,
+            sync_point_wait_list.as_ptr(),
+            sync_point,
+            mutable_handle,
+        ),
+        clCommandCopyBufferToImageKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(())
     } else {
@@ -294,20 +317,25 @@ pub unsafe fn command_copy_image_khr(
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
 ) -> Result<(), cl_int> {
-    let status: cl_int = cl_call!(clCommandCopyImageKHR(
-        command_buffer,
-        command_queue,
-        properties,
-        src_image,
-        dst_image,
-        src_origin,
-        dst_origin,
-        region,
-        sync_point_wait_list.len() as cl_uint,
-        sync_point_wait_list.as_ptr(),
-        sync_point,
-        mutable_handle,
-    ));
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clCommandCopyImageKHR(
+            command_buffer,
+            command_queue,
+            properties,
+            src_image,
+            dst_image,
+            src_origin,
+            dst_origin,
+            region,
+            sync_point_wait_list.len() as cl_uint,
+            sync_point_wait_list.as_ptr(),
+            sync_point,
+            mutable_handle,
+        ),
+        clCommandCopyImageKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(())
     } else {
@@ -330,20 +358,25 @@ pub unsafe fn command_copy_image_to_buffer_khr(
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
 ) -> Result<(), cl_int> {
-    let status: cl_int = cl_call!(clCommandCopyImageToBufferKHR(
-        command_buffer,
-        command_queue,
-        properties,
-        src_image,
-        dst_buffer,
-        src_origin,
-        region,
-        dst_offset,
-        sync_point_wait_list.len() as cl_uint,
-        sync_point_wait_list.as_ptr(),
-        sync_point,
-        mutable_handle,
-    ));
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clCommandCopyImageToBufferKHR(
+            command_buffer,
+            command_queue,
+            properties,
+            src_image,
+            dst_buffer,
+            src_origin,
+            region,
+            dst_offset,
+            sync_point_wait_list.len() as cl_uint,
+            sync_point_wait_list.as_ptr(),
+            sync_point,
+            mutable_handle,
+        ),
+        clCommandCopyImageToBufferKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(())
     } else {
@@ -366,20 +399,25 @@ pub unsafe fn command_fill_buffer_khr(
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
 ) -> Result<(), cl_int> {
-    let status: cl_int = cl_call!(clCommandFillBufferKHR(
-        command_buffer,
-        command_queue,
-        properties,
-        buffer,
-        pattern,
-        pattern_size,
-        offset,
-        size,
-        sync_point_wait_list.len() as cl_uint,
-        sync_point_wait_list.as_ptr(),
-        sync_point,
-        mutable_handle,
-    ));
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clCommandFillBufferKHR(
+            command_buffer,
+            command_queue,
+            properties,
+            buffer,
+            pattern,
+            pattern_size,
+            offset,
+            size,
+            sync_point_wait_list.len() as cl_uint,
+            sync_point_wait_list.as_ptr(),
+            sync_point,
+            mutable_handle,
+        ),
+        clCommandFillBufferKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(())
     } else {
@@ -401,19 +439,24 @@ pub unsafe fn command_fill_image_khr(
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
 ) -> Result<(), cl_int> {
-    let status: cl_int = cl_call!(clCommandFillImageKHR(
-        command_buffer,
-        command_queue,
-        properties,
-        image,
-        fill_color,
-        origin,
-        region,
-        sync_point_wait_list.len() as cl_uint,
-        sync_point_wait_list.as_ptr(),
-        sync_point,
-        mutable_handle,
-    ));
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clCommandFillImageKHR(
+            command_buffer,
+            command_queue,
+            properties,
+            image,
+            fill_color,
+            origin,
+            region,
+            sync_point_wait_list.len() as cl_uint,
+            sync_point_wait_list.as_ptr(),
+            sync_point,
+            mutable_handle,
+        ),
+        clCommandFillImageKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(())
     } else {
@@ -436,20 +479,25 @@ pub unsafe fn command_nd_range_kernel_khr(
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
 ) -> Result<(), cl_int> {
-    let status: cl_int = cl_call!(clCommandNDRangeKernelKHR(
-        command_buffer,
-        command_queue,
-        properties,
-        kernel,
-        work_dim,
-        global_work_offset,
-        global_work_size,
-        local_work_size,
-        sync_point_wait_list.len() as cl_uint,
-        sync_point_wait_list.as_ptr(),
-        sync_point,
-        mutable_handle,
-    ));
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clCommandNDRangeKernelKHR(
+            command_buffer,
+            command_queue,
+            properties,
+            kernel,
+            work_dim,
+            global_work_offset,
+            global_work_size,
+            local_work_size,
+            sync_point_wait_list.len() as cl_uint,
+            sync_point_wait_list.as_ptr(),
+            sync_point,
+            mutable_handle,
+        ),
+        clCommandNDRangeKernelKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(())
     } else {
@@ -470,18 +518,23 @@ pub unsafe fn command_svm_memcpy_khr(
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
 ) -> Result<(), cl_int> {
-    let status: cl_int = cl_call!(clCommandSVMMemcpyKHR(
-        command_buffer,
-        command_queue,
-        properties,
-        dst_ptr,
-        src_ptr,
-        size,
-        sync_point_wait_list.len() as cl_uint,
-        sync_point_wait_list.as_ptr(),
-        sync_point,
-        mutable_handle,
-    ));
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clCommandSVMMemcpyKHR(
+            command_buffer,
+            command_queue,
+            properties,
+            dst_ptr,
+            src_ptr,
+            size,
+            sync_point_wait_list.len() as cl_uint,
+            sync_point_wait_list.as_ptr(),
+            sync_point,
+            mutable_handle,
+        ),
+        clCommandSVMMemcpyKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(())
     } else {
@@ -503,19 +556,24 @@ pub unsafe fn command_svm_mem_fill_khr(
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
 ) -> Result<(), cl_int> {
-    let status: cl_int = cl_call!(clCommandSVMMemFillKHR(
-        command_buffer,
-        command_queue,
-        properties,
-        svm_ptr,
-        pattern,
-        pattern_size,
-        size,
-        sync_point_wait_list.len() as cl_uint,
-        sync_point_wait_list.as_ptr(),
-        sync_point,
-        mutable_handle,
-    ));
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clCommandSVMMemFillKHR(
+            command_buffer,
+            command_queue,
+            properties,
+            svm_ptr,
+            pattern,
+            pattern_size,
+            size,
+            sync_point_wait_list.len() as cl_uint,
+            sync_point_wait_list.as_ptr(),
+            sync_point,
+            mutable_handle,
+        ),
+        clCommandSVMMemFillKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(())
     } else {
@@ -536,7 +594,7 @@ pub fn get_command_buffer_data_khr(
 
 #[cfg(any(feature = "cl_khr_command_buffer", feature = "dynamic"))]
 pub fn get_command_buffer_info_khr(
-    command_queue: cl_command_buffer_khr,
+    command_buffer: cl_command_buffer_khr,
     param_name: cl_command_buffer_info_khr,
 ) -> Result<InfoType, cl_int> {
     match param_name {
@@ -544,7 +602,7 @@ pub fn get_command_buffer_info_khr(
         | CL_COMMAND_BUFFER_REFERENCE_COUNT_KHR
         | CL_COMMAND_BUFFER_STATE_KHR => {
             api_info_value!(get_value, cl_uint, clGetCommandBufferInfoKHR);
-            Ok(InfoType::Uint(get_value(command_queue, param_name)?))
+            Ok(InfoType::Uint(get_value(command_buffer, param_name)?))
         }
 
         CL_COMMAND_BUFFER_PROPERTIES_ARRAY_KHR => {
@@ -554,9 +612,9 @@ pub fn get_command_buffer_info_khr(
                 cl_command_buffer_properties_khr,
                 clGetCommandBufferInfoKHR
             );
-            let size = get_size(command_queue, param_name)?;
+            let size = get_size(command_buffer, param_name)?;
             Ok(InfoType::VecUlong(get_vec(
-                command_queue,
+                command_buffer,
                 param_name,
                 size,
             )?))
@@ -565,16 +623,16 @@ pub fn get_command_buffer_info_khr(
         CL_COMMAND_BUFFER_QUEUES_KHR => {
             api_info_size!(get_size, clGetCommandBufferInfoKHR);
             api_info_vector!(get_vec, intptr_t, clGetCommandBufferInfoKHR);
-            let size = get_size(command_queue, param_name)?;
+            let size = get_size(command_buffer, param_name)?;
             Ok(InfoType::VecIntPtr(get_vec(
-                command_queue,
+                command_buffer,
                 param_name,
                 size,
             )?))
         }
 
         _ => Ok(InfoType::VecUchar(get_command_buffer_data_khr(
-            command_queue,
+            command_buffer,
             param_name,
         )?)),
     }
@@ -720,15 +778,18 @@ pub fn icd_set_platform_dispatch_data_khr(
 
 #[cfg(any(feature = "cl_khr_il_program", feature = "dynamic"))]
 pub fn create_program_with_il_khr(context: cl_context, il: &[u8]) -> Result<cl_program, cl_int> {
+    let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
-    let program = unsafe {
-        cl_call!(clCreateProgramWithILKHR(
+    let program = cl_call_ext!(
+        platform,
+        clCreateProgramWithILKHR(
             context,
             il.as_ptr().cast::<c_void>(),
             il.len() as size_t,
             &raw mut status,
-        ))
-    };
+        ),
+        clCreateProgramWithILKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(program)
     } else {
@@ -738,7 +799,12 @@ pub fn create_program_with_il_khr(context: cl_context, il: &[u8]) -> Result<cl_p
 
 #[cfg(any(feature = "cl_khr_terminate_context", feature = "dynamic"))]
 pub unsafe fn terminate_context_khr(context: cl_context) -> Result<(), cl_int> {
-    let status = cl_call!(clTerminateContextKHR(context));
+    let platform = crate::context::get_platform_id(context)?;
+    let status = cl_call_ext!(
+        platform,
+        clTerminateContextKHR(context),
+        clTerminateContextKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(())
     } else {
@@ -752,15 +818,13 @@ pub fn create_command_queue_with_properties_khr(
     device: cl_device_id,
     properties: *const cl_queue_properties_khr,
 ) -> Result<cl_command_queue, cl_int> {
+    let platform = crate::device::get_platform_id(device)?;
     let mut status: cl_int = CL_INVALID_VALUE;
-    let queue: cl_command_queue = unsafe {
-        cl_call!(clCreateCommandQueueWithPropertiesKHR(
-            context,
-            device,
-            properties,
-            &raw mut status
-        ))
-    };
+    let queue: cl_command_queue = cl_call_ext!(
+        platform,
+        clCreateCommandQueueWithPropertiesKHR(context, device, properties, &raw mut status),
+        clCreateCommandQueueWithPropertiesKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(queue)
     } else {
@@ -770,7 +834,8 @@ pub fn create_command_queue_with_properties_khr(
 
 #[cfg(any(feature = "cl_ext_device_fission", feature = "dynamic"))]
 pub unsafe fn release_device_ext(device: cl_device_id) -> Result<(), cl_int> {
-    let status = cl_call!(clReleaseDeviceEXT(device));
+    let platform = crate::device::get_platform_id(device)?;
+    let status = cl_call_ext!(platform, clReleaseDeviceEXT(device), clReleaseDeviceEXT_t);
     if CL_SUCCESS == status {
         Ok(())
     } else {
@@ -780,7 +845,8 @@ pub unsafe fn release_device_ext(device: cl_device_id) -> Result<(), cl_int> {
 
 #[cfg(any(feature = "cl_ext_device_fission", feature = "dynamic"))]
 pub unsafe fn retain_device_ext(device: cl_device_id) -> Result<(), cl_int> {
-    let status = cl_call!(clRetainDeviceEXT(device));
+    let platform = crate::device::get_platform_id(device)?;
+    let status = cl_call_ext!(platform, clRetainDeviceEXT(device), clRetainDeviceEXT_t);
     if CL_SUCCESS == status {
         Ok(())
     } else {
@@ -794,16 +860,19 @@ fn count_sub_devices_ext(
     in_device: cl_device_id,
     properties: &[cl_device_partition_property_ext],
 ) -> Result<cl_uint, cl_int> {
+    let platform = crate::device::get_platform_id(in_device)?;
     let mut count: cl_uint = 0;
-    let status: cl_int = unsafe {
-        cl_call!(clCreateSubDevicesEXT(
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clCreateSubDevicesEXT(
             in_device,
             properties.as_ptr(),
             0,
             ptr::null_mut(),
             &raw mut count,
-        ))
-    };
+        ),
+        clCreateSubDevicesEXT_t
+    );
     if CL_SUCCESS == status {
         Ok(count)
     } else {
@@ -818,19 +887,24 @@ pub fn create_sub_devices_ext(
     properties: &[cl_device_partition_property_ext],
 ) -> Result<Vec<cl_device_id>, cl_int> {
     // get the number of partitions
+    let platform = crate::device::get_platform_id(in_device)?;
     let num_devices: cl_uint = count_sub_devices_ext(in_device, properties)?;
 
     // partition in_device
     let mut ids: Vec<cl_device_id> = Vec::with_capacity(num_devices as usize);
     let status: cl_int = unsafe {
         ids.set_len(num_devices as usize);
-        cl_call!(clCreateSubDevicesEXT(
-            in_device,
-            properties.as_ptr(),
-            num_devices * mem::size_of::<cl_device_id>() as cl_uint,
-            ids.as_mut_ptr(),
-            ptr::null_mut(),
-        ))
+        cl_call_ext!(
+            platform,
+            clCreateSubDevicesEXT(
+                in_device,
+                properties.as_ptr(),
+                num_devices * mem::size_of::<cl_device_id>() as cl_uint,
+                ids.as_mut_ptr(),
+                ptr::null_mut(),
+            ),
+            clCreateSubDevicesEXT_t
+        )
     };
 
     if CL_SUCCESS == status {
@@ -849,16 +923,21 @@ pub unsafe fn enqueue_migrate_mem_object_ext(
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
-    let status: cl_int = cl_call!(clEnqueueMigrateMemObjectEXT(
-        command_queue,
-        num_mem_objects,
-        mem_objects,
-        flags,
-        num_events_in_wait_list,
-        event_wait_list,
-        &raw mut event,
-    ));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clEnqueueMigrateMemObjectEXT(
+            command_queue,
+            num_mem_objects,
+            mem_objects,
+            flags,
+            num_events_in_wait_list,
+            event_wait_list,
+            &raw mut event,
+        ),
+        clEnqueueMigrateMemObjectEXT_t
+    );
     if CL_SUCCESS == status {
         Ok(event)
     } else {
@@ -874,10 +953,12 @@ pub fn get_device_image_info_qcom(
     image_format: *const cl_image_format,
     param_name: cl_image_pitch_info_qcom,
 ) -> Result<cl_uint, cl_int> {
+    let platform = crate::device::get_platform_id(device)?;
     let mut data: cl_uint = 0;
     let data_ptr: *mut cl_uint = &raw mut data;
-    let status = unsafe {
-        cl_call!(clGetDeviceImageInfoQCOM(
+    let status = cl_call_ext!(
+        platform,
+        clGetDeviceImageInfoQCOM(
             device,
             image_width,
             image_height,
@@ -886,8 +967,9 @@ pub fn get_device_image_info_qcom(
             mem::size_of::<cl_uint>(),
             data_ptr.cast::<c_void>(),
             ptr::null_mut(),
-        ))
-    };
+        ),
+        clGetDeviceImageInfoQCOM_t
+    );
     if CL_SUCCESS == status {
         Ok(data)
     } else {
@@ -903,15 +985,20 @@ pub unsafe fn enqueue_acquire_gralloc_objects_img(
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
-    let status: cl_int = cl_call!(clEnqueueAcquireGrallocObjectsIMG(
-        command_queue,
-        num_objects,
-        mem_objects,
-        num_events_in_wait_list,
-        event_wait_list,
-        &raw mut event,
-    ));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clEnqueueAcquireGrallocObjectsIMG(
+            command_queue,
+            num_objects,
+            mem_objects,
+            num_events_in_wait_list,
+            event_wait_list,
+            &raw mut event,
+        ),
+        clEnqueueAcquireGrallocObjectsIMG_t
+    );
     if CL_SUCCESS == status {
         Ok(event)
     } else {
@@ -927,15 +1014,20 @@ pub unsafe fn enqueue_release_gralloc_objects_img(
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
-    let status: cl_int = cl_call!(clEnqueueReleaseGrallocObjectsIMG(
-        command_queue,
-        num_objects,
-        mem_objects,
-        num_events_in_wait_list,
-        event_wait_list,
-        &raw mut event,
-    ));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clEnqueueReleaseGrallocObjectsIMG(
+            command_queue,
+            num_objects,
+            mem_objects,
+            num_events_in_wait_list,
+            event_wait_list,
+            &raw mut event,
+        ),
+        clEnqueueReleaseGrallocObjectsIMG_t
+    );
     if CL_SUCCESS == status {
         Ok(event)
     } else {
@@ -954,18 +1046,23 @@ pub unsafe fn enqueue_generate_mipmap_img(
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
-    let status: cl_int = cl_call!(clEnqueueGenerateMipmapIMG(
-        command_queue,
-        src_image,
-        dst_image,
-        mipmap_filter_mode,
-        array_region,
-        mip_region,
-        num_events_in_wait_list,
-        event_wait_list,
-        &raw mut event,
-    ));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clEnqueueGenerateMipmapIMG(
+            command_queue,
+            src_image,
+            dst_image,
+            mipmap_filter_mode,
+            array_region,
+            mip_region,
+            num_events_in_wait_list,
+            event_wait_list,
+            &raw mut event,
+        ),
+        clEnqueueGenerateMipmapIMG_t
+    );
     if CL_SUCCESS == status {
         Ok(event)
     } else {
@@ -981,6 +1078,7 @@ pub fn get_kernel_sub_group_info_khr(
     input_value_size: size_t,
     input_value: *const c_void,
 ) -> Result<size_t, cl_int> {
+    let platform = crate::device::get_platform_id(device)?;
     match param_name {
         CL_KERNEL_MAX_SUB_GROUP_SIZE_FOR_NDRANGE_KHR
         | CL_KERNEL_SUB_GROUP_COUNT_FOR_NDRANGE_KHR
@@ -990,16 +1088,20 @@ pub fn get_kernel_sub_group_info_khr(
             let mut data: size_t = 0;
             let data_ptr: *mut size_t = &raw mut data;
             let status = unsafe {
-                cl_call!(clGetKernelSubGroupInfoKHR(
-                    kernel,
-                    device,
-                    param_name,
-                    input_value_size,
-                    input_value,
-                    mem::size_of::<size_t>(),
-                    data_ptr.cast::<c_void>(),
-                    ptr::null_mut(),
-                ))
+                cl_call_ext!(
+                    platform,
+                    clGetKernelSubGroupInfoKHR(
+                        kernel,
+                        device,
+                        param_name,
+                        input_value_size,
+                        input_value,
+                        mem::size_of::<size_t>(),
+                        data_ptr.cast::<c_void>(),
+                        ptr::null_mut(),
+                    ),
+                    clGetKernelSubGroupInfoKHR_t
+                )
             };
             if CL_SUCCESS == status {
                 Ok(data)
@@ -1018,17 +1120,20 @@ pub fn get_kernel_suggested_local_work_size_khr(
     global_work_offset: *const size_t,
     global_work_size: *const size_t,
 ) -> Result<size_t, cl_int> {
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut suggested_local_work_size: size_t = 0;
-    let status: cl_int = unsafe {
-        cl_call!(clGetKernelSuggestedLocalWorkSizeKHR(
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clGetKernelSuggestedLocalWorkSizeKHR(
             command_queue,
             kernel,
             work_dim,
             global_work_offset,
             global_work_size,
             &raw mut suggested_local_work_size,
-        ))
-    };
+        ),
+        clGetKernelSuggestedLocalWorkSizeKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(suggested_local_work_size)
     } else {
@@ -1044,15 +1149,20 @@ pub unsafe fn enqueue_acquire_external_mem_objects_khr(
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
-    let status: cl_int = cl_call!(clEnqueueAcquireExternalMemObjectsKHR(
-        command_queue,
-        num_mem_objects,
-        mem_objects,
-        num_events_in_wait_list,
-        event_wait_list,
-        &raw mut event,
-    ));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clEnqueueAcquireExternalMemObjectsKHR(
+            command_queue,
+            num_mem_objects,
+            mem_objects,
+            num_events_in_wait_list,
+            event_wait_list,
+            &raw mut event,
+        ),
+        clEnqueueAcquireExternalMemObjectsKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(event)
     } else {
@@ -1068,15 +1178,20 @@ pub unsafe fn enqueue_release_external_mem_objects_khr(
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
-    let status: cl_int = cl_call!(clEnqueueReleaseExternalMemObjectsKHR(
-        command_queue,
-        num_mem_objects,
-        mem_objects,
-        num_events_in_wait_list,
-        event_wait_list,
-        &raw mut event,
-    ));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clEnqueueReleaseExternalMemObjectsKHR(
+            command_queue,
+            num_mem_objects,
+            mem_objects,
+            num_events_in_wait_list,
+            event_wait_list,
+            &raw mut event,
+        ),
+        clEnqueueReleaseExternalMemObjectsKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(event)
     } else {
@@ -1090,31 +1205,36 @@ pub fn get_semaphore_handle_for_type_khr(
     device: cl_device_id,
     handle_type: cl_external_semaphore_handle_type_khr,
 ) -> Result<cl_semaphore_khr, cl_int> {
+    let platform = crate::device::get_platform_id(device)?;
     // Get the size of the information.
     let mut size: size_t = 0;
-    let status: cl_int = unsafe {
-        cl_call!(clGetSemaphoreHandleForTypeKHR(
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clGetSemaphoreHandleForTypeKHR(
             sema_object,
             device,
             handle_type,
             0,
             ptr::null_mut(),
             &raw mut size,
-        ))
-    };
+        ),
+        clGetSemaphoreHandleForTypeKHR_t
+    );
     if CL_SUCCESS == status {
         let mut data: cl_semaphore_khr = ptr::null_mut();
         let data_ptr: *mut cl_semaphore_khr = &raw mut data;
-        let status: cl_int = unsafe {
-            cl_call!(clGetSemaphoreHandleForTypeKHR(
+        let status: cl_int = cl_call_ext!(
+            platform,
+            clGetSemaphoreHandleForTypeKHR(
                 sema_object,
                 device,
                 handle_type,
                 size,
                 data_ptr.cast::<c_void>(),
                 ptr::null_mut(),
-            ))
-        };
+            ),
+            clGetSemaphoreHandleForTypeKHR_t
+        );
         if CL_SUCCESS == status {
             Ok(data)
         } else {
@@ -1150,11 +1270,13 @@ pub fn create_semaphore_with_properties_khr(
 ) -> Result<cl_semaphore_khr, cl_int> {
     let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
-    let semaphore: cl_semaphore_khr = cl_call_ext!(
-        platform,
-        clCreateSemaphoreWithPropertiesKHR(context, sema_props, &raw mut status),
-        clCreateSemaphoreWithPropertiesKHR_t
-    );
+    let semaphore: cl_semaphore_khr = unsafe {
+        cl_call_ext!(
+            platform,
+            clCreateSemaphoreWithPropertiesKHR(context, sema_props, &raw mut status),
+            clCreateSemaphoreWithPropertiesKHR_t
+        )
+    };
     if CL_SUCCESS == status {
         Ok(semaphore)
     } else {
@@ -1171,16 +1293,21 @@ pub unsafe fn enqueue_wait_semaphores_khr(
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
-    let status: cl_int = cl_call!(clEnqueueWaitSemaphoresKHR(
-        command_queue,
-        num_sema_objects,
-        sema_objects,
-        sema_payload_list,
-        num_events_in_wait_list,
-        event_wait_list,
-        &raw mut event,
-    ));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clEnqueueWaitSemaphoresKHR(
+            command_queue,
+            num_sema_objects,
+            sema_objects,
+            sema_payload_list,
+            num_events_in_wait_list,
+            event_wait_list,
+            &raw mut event,
+        ),
+        clEnqueueWaitSemaphoresKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(event)
     } else {
@@ -1197,16 +1324,21 @@ pub unsafe fn enqueue_signal_semaphores_khr(
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
-    let status: cl_int = cl_call!(clEnqueueSignalSemaphoresKHR(
-        command_queue,
-        num_sema_objects,
-        sema_objects,
-        sema_payload_list,
-        num_events_in_wait_list,
-        event_wait_list,
-        &raw mut event,
-    ));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clEnqueueSignalSemaphoresKHR(
+            command_queue,
+            num_sema_objects,
+            sema_objects,
+            sema_payload_list,
+            num_events_in_wait_list,
+            event_wait_list,
+            &raw mut event,
+        ),
+        clEnqueueSignalSemaphoresKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(event)
     } else {
@@ -1274,7 +1406,12 @@ pub unsafe fn svm_alloc_arm(
     size: size_t,
     alignment: cl_uint,
 ) -> Result<*mut c_void, cl_int> {
-    let ptr = cl_call!(clSVMAllocARM(context, flags, size, alignment));
+    let platform = crate::context::get_platform_id(context)?;
+    let ptr = cl_call_ext!(
+        platform,
+        clSVMAllocARM(context, flags, size, alignment),
+        clSVMAllocARM_t
+    );
     if ptr.is_null() {
         Err(CL_INVALID_VALUE)
     } else {
@@ -1284,7 +1421,8 @@ pub unsafe fn svm_alloc_arm(
 
 #[cfg(any(feature = "cl_arm_shared_virtual_memory", feature = "dynamic"))]
 pub unsafe fn svm_free_arm(context: cl_context, svm_pointer: *mut c_void) -> Result<(), cl_int> {
-    cl_call!(clSVMFreeARM(context, svm_pointer));
+    let platform = crate::context::get_platform_id(context)?;
+    cl_call_ext!(platform, clSVMFreeARM(context, svm_pointer), clSVMFreeARM_t);
     Ok(())
 }
 
@@ -1305,17 +1443,22 @@ pub unsafe fn enqueue_svm_free_arm(
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
-    let status: cl_int = cl_call!(clEnqueueSVMFreeARM(
-        command_queue,
-        num_svm_pointers,
-        svm_pointers,
-        pfn_free_func,
-        user_data,
-        num_events_in_wait_list,
-        event_wait_list,
-        &raw mut event,
-    ));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clEnqueueSVMFreeARM(
+            command_queue,
+            num_svm_pointers,
+            svm_pointers,
+            pfn_free_func,
+            user_data,
+            num_events_in_wait_list,
+            event_wait_list,
+            &raw mut event,
+        ),
+        clEnqueueSVMFreeARM_t
+    );
     if CL_SUCCESS == status {
         Ok(event)
     } else {
@@ -1333,17 +1476,22 @@ pub unsafe fn enqueue_svm_mem_cpy_arm(
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
-    let status: cl_int = cl_call!(clEnqueueSVMMemcpyARM(
-        command_queue,
-        blocking_copy,
-        dst_ptr,
-        src_ptr,
-        size,
-        num_events_in_wait_list,
-        event_wait_list,
-        &raw mut event,
-    ));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clEnqueueSVMMemcpyARM(
+            command_queue,
+            blocking_copy,
+            dst_ptr,
+            src_ptr,
+            size,
+            num_events_in_wait_list,
+            event_wait_list,
+            &raw mut event,
+        ),
+        clEnqueueSVMMemcpyARM_t
+    );
     if CL_SUCCESS == status {
         Ok(event)
     } else {
@@ -1361,17 +1509,22 @@ pub unsafe fn enqueue_svm_mem_fill_arm(
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
-    let status: cl_int = cl_call!(clEnqueueSVMMemFillARM(
-        command_queue,
-        svm_ptr,
-        pattern,
-        pattern_size,
-        size,
-        num_events_in_wait_list,
-        event_wait_list,
-        &raw mut event,
-    ));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clEnqueueSVMMemFillARM(
+            command_queue,
+            svm_ptr,
+            pattern,
+            pattern_size,
+            size,
+            num_events_in_wait_list,
+            event_wait_list,
+            &raw mut event,
+        ),
+        clEnqueueSVMMemFillARM_t
+    );
     if CL_SUCCESS == status {
         Ok(event)
     } else {
@@ -1389,17 +1542,22 @@ pub unsafe fn enqueue_svm_map_arm(
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
-    let status: cl_int = cl_call!(clEnqueueSVMMapARM(
-        command_queue,
-        blocking_map,
-        flags,
-        svm_ptr,
-        size,
-        num_events_in_wait_list,
-        event_wait_list,
-        &raw mut event,
-    ));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clEnqueueSVMMapARM(
+            command_queue,
+            blocking_map,
+            flags,
+            svm_ptr,
+            size,
+            num_events_in_wait_list,
+            event_wait_list,
+            &raw mut event,
+        ),
+        clEnqueueSVMMapARM_t
+    );
     if CL_SUCCESS == status {
         Ok(event)
     } else {
@@ -1414,14 +1572,19 @@ pub unsafe fn enqueue_svm_unmap_arm(
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
-    let status: cl_int = cl_call!(clEnqueueSVMUnmapARM(
-        command_queue,
-        svm_ptr,
-        num_events_in_wait_list,
-        event_wait_list,
-        &raw mut event,
-    ));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clEnqueueSVMUnmapARM(
+            command_queue,
+            svm_ptr,
+            num_events_in_wait_list,
+            event_wait_list,
+            &raw mut event,
+        ),
+        clEnqueueSVMUnmapARM_t
+    );
     if CL_SUCCESS == status {
         Ok(event)
     } else {
@@ -1473,15 +1636,20 @@ pub fn create_accelerator_intel(
     descriptor_size: size_t,
     descriptor: *const c_void,
 ) -> Result<cl_accelerator_intel, cl_int> {
+    let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
     let ptr = unsafe {
-        cl_call!(clCreateAcceleratorINTEL(
-            context,
-            accelerator_type,
-            descriptor_size,
-            descriptor,
-            &raw mut status,
-        ))
+        cl_call_ext!(
+            platform,
+            clCreateAcceleratorINTEL(
+                context,
+                accelerator_type,
+                descriptor_size,
+                descriptor,
+                &raw mut status,
+            ),
+            clCreateAcceleratorINTEL_t
+        )
     };
     if CL_SUCCESS == status {
         Ok(ptr)
@@ -1554,14 +1722,13 @@ pub unsafe fn host_mem_alloc_intel(
     size: size_t,
     alignment: cl_uint,
 ) -> Result<(), cl_int> {
+    let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
-    cl_call!(clHostMemAllocINTEL(
-        context,
-        properties,
-        size,
-        alignment,
-        &raw mut status
-    ));
+    cl_call_ext!(
+        platform,
+        clHostMemAllocINTEL(context, properties, size, alignment, &raw mut status),
+        clHostMemAllocINTEL_t
+    );
     if CL_SUCCESS == status {
         Ok(())
     } else {
@@ -1577,15 +1744,20 @@ pub unsafe fn device_mem_alloc_intel(
     size: size_t,
     alignment: cl_uint,
 ) -> Result<(), cl_int> {
+    let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
-    cl_call!(clDeviceMemAllocINTEL(
-        context,
-        device,
-        properties,
-        size,
-        alignment,
-        &raw mut status
-    ));
+    cl_call_ext!(
+        platform,
+        clDeviceMemAllocINTEL(
+            context,
+            device,
+            properties,
+            size,
+            alignment,
+            &raw mut status
+        ),
+        clDeviceMemAllocINTEL_t
+    );
     if CL_SUCCESS == status {
         Ok(())
     } else {
@@ -1601,15 +1773,20 @@ pub unsafe fn shared_mem_alloc_intel(
     size: size_t,
     alignment: cl_uint,
 ) -> Result<(), cl_int> {
+    let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
-    cl_call!(clSharedMemAllocINTEL(
-        context,
-        device,
-        properties,
-        size,
-        alignment,
-        &raw mut status
-    ));
+    cl_call_ext!(
+        platform,
+        clSharedMemAllocINTEL(
+            context,
+            device,
+            properties,
+            size,
+            alignment,
+            &raw mut status
+        ),
+        clSharedMemAllocINTEL_t
+    );
     if CL_SUCCESS == status {
         Ok(())
     } else {
@@ -1619,7 +1796,8 @@ pub unsafe fn shared_mem_alloc_intel(
 
 #[cfg(any(feature = "cl_intel_unified_shared_memory", feature = "dynamic"))]
 pub unsafe fn mem_free_intel(context: cl_context, ptr: *mut c_void) -> Result<(), cl_int> {
-    let status = cl_call!(clMemFreeINTEL(context, ptr));
+    let platform = crate::context::get_platform_id(context)?;
+    let status = cl_call_ext!(platform, clMemFreeINTEL(context, ptr), clMemFreeINTEL_t);
     if CL_SUCCESS == status {
         Ok(())
     } else {
@@ -1629,7 +1807,12 @@ pub unsafe fn mem_free_intel(context: cl_context, ptr: *mut c_void) -> Result<()
 
 #[cfg(any(feature = "cl_intel_unified_shared_memory", feature = "dynamic"))]
 pub unsafe fn mem_blocking_free_intel(context: cl_context, ptr: *mut c_void) -> Result<(), cl_int> {
-    let status = cl_call!(clMemBlockingFreeINTEL(context, ptr));
+    let platform = crate::context::get_platform_id(context)?;
+    let status = cl_call_ext!(
+        platform,
+        clMemBlockingFreeINTEL(context, ptr),
+        clMemBlockingFreeINTEL_t
+    );
     if CL_SUCCESS == status {
         Ok(())
     } else {
@@ -1639,22 +1822,25 @@ pub unsafe fn mem_blocking_free_intel(context: cl_context, ptr: *mut c_void) -> 
 
 #[cfg(any(feature = "cl_intel_unified_shared_memory", feature = "dynamic"))]
 fn mem_alloc_info_intel<T: Default>(
+    platform: cl_platform_id,
     context: cl_context,
     ptr: *const c_void,
     param_id: cl_mem_info_intel,
 ) -> Result<T, cl_int> {
     let mut data: T = T::default();
     let data_ptr: *mut T = &raw mut data;
-    let status = unsafe {
-        cl_call!(clGetMemAllocInfoINTEL(
+    let status = cl_call_ext!(
+        platform,
+        clGetMemAllocInfoINTEL(
             context,
             ptr,
             param_id,
             mem::size_of::<T>(),
             data_ptr.cast::<c_void>(),
             ptr::null_mut(),
-        ))
-    };
+        ),
+        clGetMemAllocInfoINTEL_t
+    );
     if CL_SUCCESS == status {
         Ok(data)
     } else {
@@ -1668,17 +1854,20 @@ pub fn get_mem_alloc_info_intel(
     ptr: *const c_void,
     param_name: cl_mem_info_intel,
 ) -> Result<InfoType, cl_int> {
+    let platform = crate::context::get_platform_id(context)?;
     match param_name {
         CL_MEM_ALLOC_TYPE_INTEL => Ok(InfoType::Uint(mem_alloc_info_intel::<
             cl_unified_shared_memory_type_intel,
-        >(context, ptr, param_name)?)),
+        >(
+            platform, context, ptr, param_name
+        )?)),
 
         CL_MEM_ALLOC_BASE_PTR_INTEL | CL_MEM_ALLOC_DEVICE_INTEL => Ok(InfoType::Ptr(
-            mem_alloc_info_intel::<intptr_t>(context, ptr, param_name)?,
+            mem_alloc_info_intel::<intptr_t>(platform, context, ptr, param_name)?,
         )),
 
         CL_MEM_ALLOC_SIZE_INTEL => Ok(InfoType::Size(mem_alloc_info_intel::<size_t>(
-            context, ptr, param_name,
+            platform, context, ptr, param_name,
         )?)),
 
         _ => {
@@ -1686,14 +1875,18 @@ pub fn get_mem_alloc_info_intel(
             // get the size
             let mut size: size_t = 0;
             let status = unsafe {
-                cl_call!(clGetMemAllocInfoINTEL(
-                    context,
-                    ptr,
-                    param_name,
-                    0,
-                    ptr::null_mut(),
-                    &raw mut size
-                ))
+                cl_call_ext!(
+                    platform,
+                    clGetMemAllocInfoINTEL(
+                        context,
+                        ptr,
+                        param_name,
+                        0,
+                        ptr::null_mut(),
+                        &raw mut size
+                    ),
+                    clGetMemAllocInfoINTEL_t
+                )
             };
             if CL_SUCCESS != status {
                 Err(status)
@@ -1701,14 +1894,18 @@ pub fn get_mem_alloc_info_intel(
                 // Get the data.
                 let mut data: Vec<u8> = Vec::with_capacity(size);
                 let status = unsafe {
-                    cl_call!(clGetMemAllocInfoINTEL(
-                        context,
-                        ptr,
-                        param_name,
-                        size,
-                        data.as_mut_ptr().cast::<c_void>(),
-                        ptr::null_mut(),
-                    ))
+                    cl_call_ext!(
+                        platform,
+                        clGetMemAllocInfoINTEL(
+                            context,
+                            ptr,
+                            param_name,
+                            size,
+                            data.as_mut_ptr().cast::<c_void>(),
+                            ptr::null_mut(),
+                        ),
+                        clGetMemAllocInfoINTEL_t
+                    )
                 };
                 if CL_SUCCESS == status {
                     Ok(InfoType::VecUchar(data))
@@ -1745,16 +1942,21 @@ pub unsafe fn enqueue_mem_set_intel(
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
-    let status: cl_int = cl_call!(clEnqueueMemsetINTEL(
-        command_queue,
-        dst_ptr,
-        value,
-        size,
-        num_events_in_wait_list,
-        event_wait_list,
-        &raw mut event,
-    ));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clEnqueueMemsetINTEL(
+            command_queue,
+            dst_ptr,
+            value,
+            size,
+            num_events_in_wait_list,
+            event_wait_list,
+            &raw mut event,
+        ),
+        clEnqueueMemsetINTEL_t
+    );
     if CL_SUCCESS == status {
         Ok(event)
     } else {
@@ -1772,17 +1974,22 @@ pub unsafe fn enqueue_mem_fill_intel(
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
-    let status: cl_int = cl_call!(clEnqueueMemFillINTEL(
-        command_queue,
-        dst_ptr,
-        pattern,
-        pattern_size,
-        size,
-        num_events_in_wait_list,
-        event_wait_list,
-        &raw mut event,
-    ));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clEnqueueMemFillINTEL(
+            command_queue,
+            dst_ptr,
+            pattern,
+            pattern_size,
+            size,
+            num_events_in_wait_list,
+            event_wait_list,
+            &raw mut event,
+        ),
+        clEnqueueMemFillINTEL_t
+    );
     if CL_SUCCESS == status {
         Ok(event)
     } else {
@@ -1800,17 +2007,22 @@ pub unsafe fn enqueue_mem_copy_intel(
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
-    let status: cl_int = cl_call!(clEnqueueMemcpyINTEL(
-        command_queue,
-        blocking,
-        dst_ptr,
-        src_ptr,
-        size,
-        num_events_in_wait_list,
-        event_wait_list,
-        &raw mut event,
-    ));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clEnqueueMemcpyINTEL(
+            command_queue,
+            blocking,
+            dst_ptr,
+            src_ptr,
+            size,
+            num_events_in_wait_list,
+            event_wait_list,
+            &raw mut event,
+        ),
+        clEnqueueMemcpyINTEL_t
+    );
     if CL_SUCCESS == status {
         Ok(event)
     } else {
@@ -1827,16 +2039,21 @@ pub unsafe fn enqueue_migrate_mem_intel(
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
-    let status: cl_int = cl_call!(clEnqueueMigrateMemINTEL(
-        command_queue,
-        ptr,
-        size,
-        flags,
-        num_events_in_wait_list,
-        event_wait_list,
-        &raw mut event,
-    ));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clEnqueueMigrateMemINTEL(
+            command_queue,
+            ptr,
+            size,
+            flags,
+            num_events_in_wait_list,
+            event_wait_list,
+            &raw mut event,
+        ),
+        clEnqueueMigrateMemINTEL_t
+    );
     if CL_SUCCESS == status {
         Ok(event)
     } else {
@@ -1853,16 +2070,21 @@ pub unsafe fn enqueue_mem_advise_intel(
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
-    let status: cl_int = cl_call!(clEnqueueMemAdviseINTEL(
-        command_queue,
-        ptr,
-        size,
-        advice,
-        num_events_in_wait_list,
-        event_wait_list,
-        &raw mut event,
-    ));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clEnqueueMemAdviseINTEL(
+            command_queue,
+            ptr,
+            size,
+            advice,
+            num_events_in_wait_list,
+            event_wait_list,
+            &raw mut event,
+        ),
+        clEnqueueMemAdviseINTEL_t
+    );
     if CL_SUCCESS == status {
         Ok(event)
     } else {
@@ -1881,15 +2103,20 @@ pub unsafe fn create_buffer_with_properties_intel(
     size: size_t,
     host_ptr: *mut c_void,
 ) -> Result<cl_mem, cl_int> {
+    let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
-    let mem: cl_mem = cl_call!(clCreateBufferWithPropertiesINTEL(
-        context,
-        properties,
-        flags,
-        size,
-        host_ptr,
-        &raw mut status
-    ));
+    let mem: cl_mem = cl_call_ext!(
+        platform,
+        clCreateBufferWithPropertiesINTEL(
+            context,
+            properties,
+            flags,
+            size,
+            host_ptr,
+            &raw mut status
+        ),
+        clCreateBufferWithPropertiesINTEL_t
+    );
     if CL_SUCCESS == status {
         Ok(mem)
     } else {
@@ -1908,18 +2135,23 @@ pub unsafe fn enqueue_read_host_pipe_intel(
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
-    let status: cl_int = cl_call!(clEnqueueReadHostPipeINTEL(
-        command_queue,
-        program,
-        pipe_symbol,
-        blocking_read,
-        ptr,
-        size,
-        num_events_in_wait_list,
-        event_wait_list,
-        &raw mut event,
-    ));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clEnqueueReadHostPipeINTEL(
+            command_queue,
+            program,
+            pipe_symbol,
+            blocking_read,
+            ptr,
+            size,
+            num_events_in_wait_list,
+            event_wait_list,
+            &raw mut event,
+        ),
+        clEnqueueReadHostPipeINTEL_t
+    );
     if CL_SUCCESS == status {
         Ok(event)
     } else {
@@ -1938,18 +2170,23 @@ pub unsafe fn enqueue_write_host_pipe_intel(
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
-    let status: cl_int = cl_call!(clEnqueueWriteHostPipeINTEL(
-        command_queue,
-        program,
-        pipe_symbol,
-        blocking_write,
-        ptr,
-        size,
-        num_events_in_wait_list,
-        event_wait_list,
-        &raw mut event,
-    ));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clEnqueueWriteHostPipeINTEL(
+            command_queue,
+            program,
+            pipe_symbol,
+            blocking_write,
+            ptr,
+            size,
+            num_events_in_wait_list,
+            event_wait_list,
+            &raw mut event,
+        ),
+        clEnqueueWriteHostPipeINTEL_t
+    );
     if CL_SUCCESS == status {
         Ok(event)
     } else {
@@ -1966,10 +2203,12 @@ pub fn get_image_requirements_info_ext(
     image_desc: *const cl_image_desc,
     param_name: cl_image_requirements_info_ext,
 ) -> Result<Vec<u8>, cl_int> {
+    let platform = crate::context::get_platform_id(context)?;
     // get the size
     let mut size: size_t = mem::size_of::<u8>();
-    let status: cl_int = unsafe {
-        cl_call!(clGetImageRequirementsInfoEXT(
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clGetImageRequirementsInfoEXT(
             context,
             properties,
             flags,
@@ -1979,24 +2218,29 @@ pub fn get_image_requirements_info_ext(
             0,
             ptr::null_mut(),
             &raw mut size,
-        ))
-    };
+        ),
+        clGetImageRequirementsInfoEXT_t
+    );
     if CL_SUCCESS == status {
         // Get the data.
         let mut data: Vec<u8> = Vec::with_capacity(size);
         let status = unsafe {
             data.set_len(size);
-            cl_call!(clGetImageRequirementsInfoEXT(
-                context,
-                properties,
-                flags,
-                image_format,
-                image_desc,
-                param_name,
-                size,
-                data.as_mut_ptr().cast::<c_void>(),
-                ptr::null_mut(),
-            ))
+            cl_call_ext!(
+                platform,
+                clGetImageRequirementsInfoEXT(
+                    context,
+                    properties,
+                    flags,
+                    image_format,
+                    image_desc,
+                    param_name,
+                    size,
+                    data.as_mut_ptr().cast::<c_void>(),
+                    ptr::null_mut(),
+                ),
+                clGetImageRequirementsInfoEXT_t
+            )
         };
         if CL_SUCCESS == status {
             Ok(data)
@@ -2064,14 +2308,13 @@ pub unsafe fn svm_alloc_with_properties_khr(
     svm_type_index: cl_uint,
     size: size_t,
 ) -> Result<cl_mem, cl_int> {
+    let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
-    let mem: cl_mem = cl_call!(clSVMAllocWithPropertiesKHR(
-        context,
-        properties,
-        svm_type_index,
-        size,
-        &raw mut status
-    ));
+    let mem: cl_mem = cl_call_ext!(
+        platform,
+        clSVMAllocWithPropertiesKHR(context, properties, svm_type_index, size, &raw mut status),
+        clSVMAllocWithPropertiesKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(mem)
     } else {
@@ -2089,7 +2332,12 @@ pub unsafe fn svm_free_with_properties_khr(
     flags: cl_svm_free_flags_khr,
     ptr: *mut c_void,
 ) -> Result<(), cl_int> {
-    let status = cl_call!(clSVMFreeWithPropertiesKHR(context, properties, flags, ptr));
+    let platform = crate::context::get_platform_id(context)?;
+    let status = cl_call_ext!(
+        platform,
+        clSVMFreeWithPropertiesKHR(context, properties, flags, ptr),
+        clSVMFreeWithPropertiesKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(())
     } else {
@@ -2107,10 +2355,12 @@ pub fn get_svm_pointer_info_khr(
     ptr: *const c_void,
     param_name: cl_mem_info_intel,
 ) -> Result<InfoType, cl_int> {
+    let platform = crate::context::get_platform_id(context)?;
     // get the size
     let mut size: size_t = 0;
-    let status = unsafe {
-        cl_call!(clGetSVMPointerInfoKHR(
+    let status = cl_call_ext!(
+        platform,
+        clGetSVMPointerInfoKHR(
             context,
             device,
             ptr,
@@ -2118,15 +2368,17 @@ pub fn get_svm_pointer_info_khr(
             0,
             ptr::null_mut(),
             &raw mut size
-        ))
-    };
+        ),
+        clGetSVMPointerInfoKHR_t
+    );
     if CL_SUCCESS != status {
         Err(status)
     } else if 0 < size {
         // Get the data.
         let mut data: Vec<u8> = Vec::with_capacity(size);
-        let status = unsafe {
-            cl_call!(clGetSVMPointerInfoKHR(
+        let status = cl_call_ext!(
+            platform,
+            clGetSVMPointerInfoKHR(
                 context,
                 device,
                 ptr,
@@ -2134,8 +2386,9 @@ pub fn get_svm_pointer_info_khr(
                 size,
                 data.as_mut_ptr().cast::<c_void>(),
                 ptr::null_mut(),
-            ))
-        };
+            ),
+            clGetSVMPointerInfoKHR_t
+        );
         if CL_SUCCESS == status {
             Ok(InfoType::VecUchar(data))
         } else {
@@ -2157,16 +2410,21 @@ pub unsafe fn get_svm_suggested_type_index_khr(
     properties: *const cl_svm_alloc_properties_khr,
     size: size_t,
 ) -> Result<cl_uint, cl_int> {
+    let platform = crate::context::get_platform_id(context)?;
     // get the index
     let mut suggested_svm_type_index: cl_uint = 0;
-    let status = cl_call!(clGetSVMSuggestedTypeIndexKHR(
-        context,
-        required_capabilities,
-        desired_capabilities,
-        properties,
-        size,
-        &raw mut suggested_svm_type_index,
-    ));
+    let status = cl_call_ext!(
+        platform,
+        clGetSVMSuggestedTypeIndexKHR(
+            context,
+            required_capabilities,
+            desired_capabilities,
+            properties,
+            size,
+            &raw mut suggested_svm_type_index,
+        ),
+        clGetSVMSuggestedTypeIndexKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(suggested_svm_type_index)
     } else {
@@ -2189,7 +2447,12 @@ pub fn cancel_commands_img(
 
 #[cfg(any(feature = "cl_qcom_perf_hint", feature = "dynamic"))]
 pub fn set_perf_hint_qcom(context: cl_context, perf_hint: cl_perf_hint_qcom) -> Result<(), cl_int> {
-    let status = unsafe { cl_call!(clSetPerfHintQCOM(context, perf_hint)) };
+    let platform = crate::context::get_platform_id(context)?;
+    let status = cl_call_ext!(
+        platform,
+        clSetPerfHintQCOM(context, perf_hint),
+        clSetPerfHintQCOM_t
+    );
     if CL_SUCCESS == status {
         Ok(())
     } else {
