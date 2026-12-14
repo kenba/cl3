@@ -27,9 +27,6 @@ jobs:
     steps:
     - name: Load OpenCL
       run: |
-        sudo apt-get install \
-          intel-level-zero-gpu level-zero \
-          intel-media-va-driver-non-free libmfx1
         sudo apt-get update
         sudo apt-get install \
           intel-opencl-icd \
