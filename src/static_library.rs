@@ -1,4 +1,4 @@
-// Copyright (c) 2024 Via Technology Ltd.
+// Copyright (c) 2024-2026 Via Technology Ltd.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -16,7 +16,7 @@
 
 macro_rules! cl_call {
     ($func:ident($($arg:expr),* $(,)?)) => {{
-        opencl_sys::$func($($arg),*)
+        unsafe { opencl_sys::$func($($arg),*) }
     }};
     ($namespace:ident::$func:ident($($arg:expr),* $(,)?)) => {{
         opencl_sys::$namespace::$func($($arg),*)
