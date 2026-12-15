@@ -2471,6 +2471,7 @@ mod tests {
         CL_SEMAPHORE_TYPE_BINARY_KHR, CL_SEMAPHORE_TYPE_KHR, cl_semaphore_properties_khr,
     };
 
+    #[cfg(any(feature = "cl_khr_semaphore", feature = "dynamic"))]
     #[test]
     fn test_create_semaphore() {
         let platform_ids = get_platform_ids().unwrap();
@@ -2492,6 +2493,18 @@ mod tests {
                 CL_SEMAPHORE_TYPE_BINARY_KHR.into(),
                 0,
             ];
+
+            match create_semaphore_with_properties_khr(context, sema_props.as_ptr()) {
+                Ok(value) => {
+                    println!("create_semaphore_with_properties_khr: {:?}", value)
+                }
+                Err(e) => println!(
+                    "OpenCL error, create_semaphore_with_properties_khr: {}",
+                    error_text(e)
+                ),
+            }
+
+            // Test cached function extension
             match create_semaphore_with_properties_khr(context, sema_props.as_ptr()) {
                 Ok(value) => {
                     println!("create_semaphore_with_properties_khr: {:?}", value)

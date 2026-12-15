@@ -32,10 +32,24 @@ use super::error_codes::EXT_FUNCTION_NOT_AVAILABLE;
 use super::info_type::InfoType;
 use super::{api_info_size, api_info_value, api_info_vector};
 
-use libc::{c_void, size_t};
-use std::ffi::CString;
-use std::mem;
-use std::ptr;
+use libc::{c_void, size_t, uintptr_t};
+use std::{
+    collections::HashMap,
+    ffi::CString,
+    mem, ptr,
+    sync::{LazyLock, RwLock},
+};
+
+/// A `HashMap` key for an extension function on a platform.
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+struct Key {
+    pub platform_id: uintptr_t,
+    pub name: String,
+}
+
+/// A `HashMap` to cache of extension function pointers.
+static EXTENSION_FUNCTIONS_CACHE: RwLock<LazyLock<HashMap<Key, uintptr_t>>> =
+    RwLock::new(LazyLock::new(HashMap::default));
 
 /// Get the available platforms.
 /// Calls clGetPlatformIDs to get the available platform ids.
@@ -182,18 +196,44 @@ pub fn get_extension_function_address_for_platform(
     platform: cl_platform_id,
     function_name: &str,
 ) -> Result<*const c_void, cl_int> {
-    let func_name = CString::new(function_name)
-        .expect("Could not convert extension function name to CString")
-        .into_raw();
-    let ptr = unsafe {
-        cl_call!(clGetExtensionFunctionAddressForPlatform(
-            platform, func_name
-        ))
-    };
-    if ptr.is_null() {
-        Err(EXT_FUNCTION_NOT_AVAILABLE)
+    // create a key for the HashMap
+    let platform_id = platform as uintptr_t;
+    let name = function_name.to_string();
+    let key = Key { platform_id, name };
+
+    // search for the extension function for the platform in the cache
+    if let Some(&p) = EXTENSION_FUNCTIONS_CACHE
+        .read()
+        .expect("Could not read EXTENSION_FUNCTIONS_CACHE")
+        .get(&key)
+    {
+        // extension function for the platform was cached
+
+        // cast the cached function pointer back to a *const c_void type
+        Ok(unsafe { (p as *const usize).cast::<libc::c_void>() })
     } else {
-        Ok(ptr)
+        // extension function for the platform was NOT cached
+        let func_name = CString::new(function_name)
+            .expect("Could not convert extension function name to CString")
+            .into_raw();
+        let ptr = unsafe {
+            cl_call!(clGetExtensionFunctionAddressForPlatform(
+                platform, func_name
+            ))
+        };
+        if ptr.is_null() {
+            Err(EXT_FUNCTION_NOT_AVAILABLE)
+        } else {
+            // cache the extension function for the platform
+
+            // Rust does not permit the Sync trait for *const c_void, so cast to a uintptr_t
+            let p = ptr as uintptr_t;
+            EXTENSION_FUNCTIONS_CACHE
+                .write()
+                .expect("Could not write EXTENSION_FUNCTIONS_CACHE")
+                .insert(key, p);
+            Ok(ptr)
+        }
     }
 }
 
