@@ -1,5 +1,11 @@
 # Releases
 
+## Version 0.13.3 (2026-012-17)
+
+### Changes
+
+* Issue [#42](https://github.com/kenba/cl3/issues/42) Use runtime OpenCL function lookups for extensions without changing the API.
+
 ## Version 0.13.2 (2026-010-19)
 
 ### Changes
