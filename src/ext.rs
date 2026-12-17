@@ -21,7 +21,8 @@
     clippy::not_unsafe_ptr_arg_deref,
     clippy::wildcard_in_or_patterns,
     clippy::missing_safety_doc,
-    clippy::too_many_arguments
+    clippy::too_many_arguments,
+    clippy::uninit_vec
 )]
 
 pub use opencl_sys::*;
@@ -61,10 +62,10 @@ pub const CL_KHR_ICD: &str = "cl_khr_icd";
 #[cfg(any(feature = "cl_khr_command_buffer", feature = "dynamic"))]
 #[allow(clippy::cast_possible_truncation)]
 pub fn create_command_buffer_khr(
+    platform: cl_platform_id,
     queues: &[cl_command_queue],
     properties: *const cl_command_buffer_properties_khr,
 ) -> Result<cl_command_buffer_khr, cl_int> {
-    let platform = crate::command_queue::get_platform_id(queues[0])?;
     let mut status: cl_int = CL_INVALID_VALUE;
     let buffer = cl_call_ext!(
         platform,
@@ -84,8 +85,17 @@ pub fn create_command_buffer_khr(
 }
 
 #[cfg(any(feature = "cl_khr_command_buffer", feature = "dynamic"))]
-pub fn finalize_command_buffer_khr(command_buffer: cl_command_buffer_khr) -> Result<(), cl_int> {
-    let status: cl_int = unsafe { cl_call!(clFinalizeCommandBufferKHR(command_buffer)) };
+pub fn finalize_command_buffer_khr(
+    platform: cl_platform_id,
+    command_buffer: cl_command_buffer_khr,
+) -> Result<(), cl_int> {
+    let status: cl_int = unsafe {
+        cl_call_ext!(
+            platform,
+            clFinalizeCommandBufferKHR(command_buffer),
+            clFinalizeCommandBufferKHR_t
+        )
+    };
     if CL_SUCCESS == status {
         Ok(())
     } else {
@@ -95,9 +105,14 @@ pub fn finalize_command_buffer_khr(command_buffer: cl_command_buffer_khr) -> Res
 
 #[cfg(any(feature = "cl_khr_command_buffer", feature = "dynamic"))]
 pub unsafe fn retain_command_buffer_khr(
+    platform: cl_platform_id,
     command_buffer: cl_command_buffer_khr,
 ) -> Result<(), cl_int> {
-    let status: cl_int = cl_call!(clRetainCommandBufferKHR(command_buffer));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clRetainCommandBufferKHR(command_buffer),
+        clRetainCommandBufferKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(())
     } else {
@@ -107,9 +122,14 @@ pub unsafe fn retain_command_buffer_khr(
 
 #[cfg(any(feature = "cl_khr_command_buffer", feature = "dynamic"))]
 pub unsafe fn release_command_buffer_khr(
+    platform: cl_platform_id,
     command_buffer: cl_command_buffer_khr,
 ) -> Result<(), cl_int> {
-    let status: cl_int = cl_call!(clReleaseCommandBufferKHR(command_buffer));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clReleaseCommandBufferKHR(command_buffer),
+        clReleaseCommandBufferKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(())
     } else {
@@ -118,22 +138,27 @@ pub unsafe fn release_command_buffer_khr(
 }
 
 #[cfg(any(feature = "cl_khr_command_buffer", feature = "dynamic"))]
+#[allow(clippy::cast_possible_truncation)]
 pub unsafe fn enqueue_command_buffer_khr(
-    num_queues: cl_uint,
-    queues: *mut cl_command_queue,
+    platform: cl_platform_id,
+    queues: &mut [cl_command_queue],
     command_buffer: cl_command_buffer_khr,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
     let mut event: cl_event = ptr::null_mut();
-    let status: cl_int = cl_call!(clEnqueueCommandBufferKHR(
-        num_queues,
-        queues,
-        command_buffer,
-        num_events_in_wait_list,
-        event_wait_list,
-        &raw mut event,
-    ));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clEnqueueCommandBufferKHR(
+            queues.len() as cl_uint,
+            queues.as_mut_ptr(),
+            command_buffer,
+            num_events_in_wait_list,
+            event_wait_list,
+            &raw mut event,
+        ),
+        clEnqueueCommandBufferKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(event)
     } else {
@@ -144,6 +169,7 @@ pub unsafe fn enqueue_command_buffer_khr(
 #[cfg(any(feature = "cl_khr_command_buffer", feature = "dynamic"))]
 #[allow(clippy::cast_possible_truncation)]
 pub unsafe fn command_barrier_with_wait_list_khr(
+    platform: cl_platform_id,
     command_buffer: cl_command_buffer_khr,
     command_queue: cl_command_queue,
     properties: *const cl_command_properties_khr,
@@ -151,7 +177,6 @@ pub unsafe fn command_barrier_with_wait_list_khr(
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
 ) -> Result<(), cl_int> {
-    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let status: cl_int = cl_call_ext!(
         platform,
         clCommandBarrierWithWaitListKHR(
@@ -175,6 +200,7 @@ pub unsafe fn command_barrier_with_wait_list_khr(
 #[cfg(any(feature = "cl_khr_command_buffer", feature = "dynamic"))]
 #[allow(clippy::cast_possible_truncation)]
 pub unsafe fn command_copy_buffer_khr(
+    platform: cl_platform_id,
     command_buffer: cl_command_buffer_khr,
     command_queue: cl_command_queue,
     properties: *const cl_command_properties_khr,
@@ -187,7 +213,6 @@ pub unsafe fn command_copy_buffer_khr(
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
 ) -> Result<(), cl_int> {
-    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let status: cl_int = cl_call_ext!(
         platform,
         clCommandCopyBufferKHR(
@@ -216,6 +241,7 @@ pub unsafe fn command_copy_buffer_khr(
 #[cfg(any(feature = "cl_khr_command_buffer", feature = "dynamic"))]
 #[allow(clippy::cast_possible_truncation)]
 pub unsafe fn command_copy_buffer_rect_khr(
+    platform: cl_platform_id,
     command_buffer: cl_command_buffer_khr,
     command_queue: cl_command_queue,
     properties: *const cl_command_properties_khr,
@@ -232,7 +258,6 @@ pub unsafe fn command_copy_buffer_rect_khr(
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
 ) -> Result<(), cl_int> {
-    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let status: cl_int = cl_call_ext!(
         platform,
         clCommandCopyBufferRectKHR(
@@ -265,6 +290,7 @@ pub unsafe fn command_copy_buffer_rect_khr(
 #[cfg(any(feature = "cl_khr_command_buffer", feature = "dynamic"))]
 #[allow(clippy::cast_possible_truncation)]
 pub unsafe fn command_copy_buffer_to_image_khr(
+    platform: cl_platform_id,
     command_buffer: cl_command_buffer_khr,
     command_queue: cl_command_queue,
     properties: *const cl_command_properties_khr,
@@ -277,7 +303,6 @@ pub unsafe fn command_copy_buffer_to_image_khr(
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
 ) -> Result<(), cl_int> {
-    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let status: cl_int = cl_call_ext!(
         platform,
         clCommandCopyBufferToImageKHR(
@@ -306,6 +331,7 @@ pub unsafe fn command_copy_buffer_to_image_khr(
 #[cfg(any(feature = "cl_khr_command_buffer", feature = "dynamic"))]
 #[allow(clippy::cast_possible_truncation)]
 pub unsafe fn command_copy_image_khr(
+    platform: cl_platform_id,
     command_buffer: cl_command_buffer_khr,
     command_queue: cl_command_queue,
     properties: *const cl_command_properties_khr,
@@ -318,7 +344,6 @@ pub unsafe fn command_copy_image_khr(
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
 ) -> Result<(), cl_int> {
-    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let status: cl_int = cl_call_ext!(
         platform,
         clCommandCopyImageKHR(
@@ -347,6 +372,7 @@ pub unsafe fn command_copy_image_khr(
 #[cfg(any(feature = "cl_khr_command_buffer", feature = "dynamic"))]
 #[allow(clippy::cast_possible_truncation)]
 pub unsafe fn command_copy_image_to_buffer_khr(
+    platform: cl_platform_id,
     command_buffer: cl_command_buffer_khr,
     command_queue: cl_command_queue,
     properties: *const cl_command_properties_khr,
@@ -359,7 +385,6 @@ pub unsafe fn command_copy_image_to_buffer_khr(
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
 ) -> Result<(), cl_int> {
-    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let status: cl_int = cl_call_ext!(
         platform,
         clCommandCopyImageToBufferKHR(
@@ -388,6 +413,7 @@ pub unsafe fn command_copy_image_to_buffer_khr(
 #[cfg(any(feature = "cl_khr_command_buffer", feature = "dynamic"))]
 #[allow(clippy::cast_possible_truncation)]
 pub unsafe fn command_fill_buffer_khr(
+    platform: cl_platform_id,
     command_buffer: cl_command_buffer_khr,
     command_queue: cl_command_queue,
     properties: *const cl_command_properties_khr,
@@ -400,7 +426,6 @@ pub unsafe fn command_fill_buffer_khr(
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
 ) -> Result<(), cl_int> {
-    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let status: cl_int = cl_call_ext!(
         platform,
         clCommandFillBufferKHR(
@@ -429,6 +454,7 @@ pub unsafe fn command_fill_buffer_khr(
 #[cfg(any(feature = "cl_khr_command_buffer", feature = "dynamic"))]
 #[allow(clippy::cast_possible_truncation)]
 pub unsafe fn command_fill_image_khr(
+    platform: cl_platform_id,
     command_buffer: cl_command_buffer_khr,
     command_queue: cl_command_queue,
     properties: *const cl_command_properties_khr,
@@ -440,7 +466,6 @@ pub unsafe fn command_fill_image_khr(
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
 ) -> Result<(), cl_int> {
-    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let status: cl_int = cl_call_ext!(
         platform,
         clCommandFillImageKHR(
@@ -468,6 +493,7 @@ pub unsafe fn command_fill_image_khr(
 #[cfg(any(feature = "cl_khr_command_buffer", feature = "dynamic"))]
 #[allow(clippy::cast_possible_truncation)]
 pub unsafe fn command_nd_range_kernel_khr(
+    platform: cl_platform_id,
     command_buffer: cl_command_buffer_khr,
     command_queue: cl_command_queue,
     properties: *const cl_command_properties_khr,
@@ -480,7 +506,6 @@ pub unsafe fn command_nd_range_kernel_khr(
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
 ) -> Result<(), cl_int> {
-    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let status: cl_int = cl_call_ext!(
         platform,
         clCommandNDRangeKernelKHR(
@@ -509,6 +534,7 @@ pub unsafe fn command_nd_range_kernel_khr(
 #[cfg(any(feature = "cl_khr_command_buffer", feature = "dynamic"))]
 #[allow(clippy::cast_possible_truncation)]
 pub unsafe fn command_svm_memcpy_khr(
+    platform: cl_platform_id,
     command_buffer: cl_command_buffer_khr,
     command_queue: cl_command_queue,
     properties: *const cl_command_properties_khr,
@@ -519,7 +545,6 @@ pub unsafe fn command_svm_memcpy_khr(
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
 ) -> Result<(), cl_int> {
-    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let status: cl_int = cl_call_ext!(
         platform,
         clCommandSVMMemcpyKHR(
@@ -546,6 +571,7 @@ pub unsafe fn command_svm_memcpy_khr(
 #[cfg(any(feature = "cl_khr_command_buffer", feature = "dynamic"))]
 #[allow(clippy::cast_possible_truncation)]
 pub unsafe fn command_svm_mem_fill_khr(
+    platform: cl_platform_id,
     command_buffer: cl_command_buffer_khr,
     command_queue: cl_command_queue,
     properties: *const cl_command_properties_khr,
@@ -557,7 +583,6 @@ pub unsafe fn command_svm_mem_fill_khr(
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
 ) -> Result<(), cl_int> {
-    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let status: cl_int = cl_call_ext!(
         platform,
         clCommandSVMMemFillKHR(
@@ -583,38 +608,129 @@ pub unsafe fn command_svm_mem_fill_khr(
 }
 
 #[cfg(any(feature = "cl_khr_command_buffer", feature = "dynamic"))]
+#[allow(clippy::borrow_as_ptr)]
+#[allow(clippy::if_not_else)]
+fn command_buffer_info_size(
+    platform: cl_platform_id,
+    command_buffer: cl_command_buffer_khr,
+    param_name: cl_command_buffer_info_khr,
+) -> Result<size_t, cl_int> {
+    let mut size: size_t = 0;
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clGetCommandBufferInfoKHR(command_buffer, param_name, 0, ptr::null_mut(), &mut size),
+        clGetCommandBufferInfoKHR_t
+    );
+    if CL_SUCCESS != status {
+        Err(status)
+    } else {
+        Ok(size)
+    }
+}
+
+macro_rules! command_buffer_info_vector {
+    ($func:ident, $ty:tt) => {
+        fn $func(
+            platform: cl_platform_id,
+            command_buffer: cl_command_buffer_khr,
+            param_name: cl_uint,
+            size: size_t,
+        ) -> Result<Vec<$ty>, cl_int> {
+            if 0 < size {
+                let count = size / mem::size_of::<$ty>();
+                let mut data: Vec<$ty> = Vec::with_capacity(count);
+                unsafe {
+                    data.set_len(count);
+                }
+                let status = cl_call_ext!(
+                    platform,
+                    clGetCommandBufferInfoKHR(
+                        command_buffer,
+                        param_name,
+                        size,
+                        data.as_mut_ptr().cast::<c_void>(),
+                        ptr::null_mut(),
+                    ),
+                    clGetCommandBufferInfoKHR_t
+                );
+                if CL_SUCCESS != status {
+                    Err(status)
+                } else {
+                    Ok(data)
+                }
+            } else {
+                Ok(Vec::default())
+            }
+        }
+    };
+}
+
+#[cfg(any(feature = "cl_khr_command_buffer", feature = "dynamic"))]
 pub fn get_command_buffer_data_khr(
+    platform: cl_platform_id,
     command_buffer: cl_command_buffer_khr,
     param_name: cl_command_buffer_info_khr,
 ) -> Result<Vec<u8>, cl_int> {
-    api_info_size!(get_size, clGetCommandBufferInfoKHR);
-    let size = get_size(command_buffer, param_name)?;
-    api_info_vector!(get_vector, u8, clGetCommandBufferInfoKHR);
-    get_vector(command_buffer, param_name, size)
+    let size = command_buffer_info_size(platform, command_buffer, param_name)?;
+    command_buffer_info_vector!(get_vector, u8);
+    get_vector(platform, command_buffer, param_name, size)
+}
+
+macro_rules! command_buffer_info_value {
+    ($func:ident, $ty:tt) => {
+        fn $func(
+            platform: cl_platform_id,
+            command_buffer: cl_command_buffer_khr,
+            param_name: cl_uint,
+        ) -> Result<$ty, cl_int> {
+            // Get the size of the data type.
+            let size: size_t = mem::size_of::<$ty>();
+            let mut data: $ty = $ty::default();
+            let data_ptr: *mut $ty = &mut data;
+            let status = cl_call_ext!(
+                platform,
+                clGetCommandBufferInfoKHR(
+                    command_buffer,
+                    param_name,
+                    size,
+                    data_ptr.cast::<c_void>(),
+                    ptr::null_mut(),
+                ),
+                clGetCommandBufferInfoKHR_t
+            );
+            if CL_SUCCESS != status {
+                Err(status)
+            } else {
+                Ok(data)
+            }
+        }
+    };
 }
 
 #[cfg(any(feature = "cl_khr_command_buffer", feature = "dynamic"))]
 pub fn get_command_buffer_info_khr(
+    platform: cl_platform_id,
     command_buffer: cl_command_buffer_khr,
     param_name: cl_command_buffer_info_khr,
 ) -> Result<InfoType, cl_int> {
+    // TODO use cl_call_ext
     match param_name {
         CL_COMMAND_BUFFER_NUM_QUEUES_KHR
         | CL_COMMAND_BUFFER_REFERENCE_COUNT_KHR
         | CL_COMMAND_BUFFER_STATE_KHR => {
-            api_info_value!(get_value, cl_uint, clGetCommandBufferInfoKHR);
-            Ok(InfoType::Uint(get_value(command_buffer, param_name)?))
+            command_buffer_info_value!(get_value, cl_uint);
+            Ok(InfoType::Uint(get_value(
+                platform,
+                command_buffer,
+                param_name,
+            )?))
         }
 
         CL_COMMAND_BUFFER_PROPERTIES_ARRAY_KHR => {
-            api_info_size!(get_size, clGetCommandBufferInfoKHR);
-            api_info_vector!(
-                get_vec,
-                cl_command_buffer_properties_khr,
-                clGetCommandBufferInfoKHR
-            );
-            let size = get_size(command_buffer, param_name)?;
-            Ok(InfoType::VecUlong(get_vec(
+            let size = command_buffer_info_size(platform, command_buffer, param_name)?;
+            command_buffer_info_vector!(get_vector, cl_command_buffer_properties_khr);
+            Ok(InfoType::VecUlong(get_vector(
+                platform,
                 command_buffer,
                 param_name,
                 size,
@@ -622,10 +738,10 @@ pub fn get_command_buffer_info_khr(
         }
 
         CL_COMMAND_BUFFER_QUEUES_KHR => {
-            api_info_size!(get_size, clGetCommandBufferInfoKHR);
-            api_info_vector!(get_vec, intptr_t, clGetCommandBufferInfoKHR);
-            let size = get_size(command_buffer, param_name)?;
-            Ok(InfoType::VecIntPtr(get_vec(
+            let size = command_buffer_info_size(platform, command_buffer, param_name)?;
+            command_buffer_info_vector!(get_vector, intptr_t);
+            Ok(InfoType::VecIntPtr(get_vector(
+                platform,
                 command_buffer,
                 param_name,
                 size,
@@ -633,6 +749,7 @@ pub fn get_command_buffer_info_khr(
         }
 
         _ => Ok(InfoType::VecUchar(get_command_buffer_data_khr(
+            platform,
             command_buffer,
             param_name,
         )?)),
@@ -641,6 +758,7 @@ pub fn get_command_buffer_info_khr(
 
 #[cfg(any(feature = "cl_khr_command_buffer_multi_device", feature = "dynamic"))]
 pub unsafe fn remap_command_buffer_khr(
+    platform: cl_platform_id,
     command_buffer: cl_command_buffer_khr,
     automatic: cl_bool,
     num_queues: cl_uint,
@@ -650,16 +768,20 @@ pub unsafe fn remap_command_buffer_khr(
     handles_ret: *mut cl_mutable_command_khr,
 ) -> Result<cl_command_buffer_khr, cl_int> {
     let mut errcode_ret: cl_int = CL_INVALID_VALUE;
-    let cmd_buffer = cl_call!(clRemapCommandBufferKHR(
-        command_buffer,
-        automatic,
-        num_queues,
-        queues,
-        num_handles,
-        handles,
-        handles_ret,
-        &raw mut errcode_ret,
-    ));
+    let cmd_buffer = cl_call_ext!(
+        platform,
+        clRemapCommandBufferKHR(
+            command_buffer,
+            automatic,
+            num_queues,
+            queues,
+            num_handles,
+            handles,
+            handles_ret,
+            &raw mut errcode_ret,
+        ),
+        clRemapCommandBufferKHR_t
+    );
     if CL_SUCCESS == errcode_ret {
         Ok(cmd_buffer)
     } else {
@@ -672,17 +794,17 @@ pub unsafe fn remap_command_buffer_khr(
     feature = "dynamic"
 ))]
 pub unsafe fn update_mutable_commands_khr(
+    platform: cl_platform_id,
     command_buffer: cl_command_buffer_khr,
     num_configs: cl_uint,
     config_types: *const cl_command_buffer_update_type_khr,
     configs: *mut *const c_void,
 ) -> Result<(), cl_int> {
-    let status: cl_int = cl_call!(clUpdateMutableCommandsKHR(
-        command_buffer,
-        num_configs,
-        config_types,
-        configs
-    ));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clUpdateMutableCommandsKHR(command_buffer, num_configs, config_types, configs),
+        clUpdateMutableCommandsKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(())
     } else {
@@ -695,9 +817,11 @@ pub unsafe fn update_mutable_commands_khr(
     feature = "dynamic"
 ))]
 pub fn get_command_buffer_mutable_dispatch_data(
+    _platform: cl_platform_id,
     command: cl_mutable_command_khr,
     param_name: cl_mutable_command_info_khr,
 ) -> Result<Vec<u8>, cl_int> {
+    // TODO use cl_call_ext
     api_info_size!(get_size, clGetMutableCommandInfoKHR);
     let size = get_size(command, param_name)?;
     api_info_vector!(get_vector, u8, clGetMutableCommandInfoKHR);
