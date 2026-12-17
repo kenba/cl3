@@ -1,4 +1,4 @@
-// Copyright (c) 2021-2025 Via Technology Ltd.
+// Copyright (c) 2021-2026 Via Technology Ltd.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -21,6 +21,8 @@ pub use opencl_sys::{
     cl_mem_flags, cl_uint,
 };
 
+use super::cl_call_ext;
+use super::platform::get_extension_function_address_for_platform;
 #[allow(unused_imports)]
 use std::ptr;
 
@@ -50,15 +52,13 @@ pub unsafe fn create_from_egl_image(
     flags: cl_mem_flags,
     properties: *const cl_egl_image_properties_khr,
 ) -> Result<cl_mem, cl_int> {
+    let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
-    let mem = cl_call!(cl_egl::clCreateFromEGLImageKHR(
-        context,
-        display,
-        image,
-        flags,
-        properties,
-        &raw mut status
-    ));
+    let mem = cl_call_ext!(
+        platform,
+        clCreateFromEGLImageKHR(context, display, image, flags, properties, &raw mut status),
+        clCreateFromEGLImageKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(mem)
     } else {
@@ -91,15 +91,20 @@ pub unsafe fn enqueue_acquire_egl_objects(
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
-    let status: cl_int = cl_call!(cl_egl::clEnqueueAcquireEGLObjectsKHR(
-        command_queue,
-        num_objects,
-        mem_objects,
-        num_events_in_wait_list,
-        event_wait_list,
-        &raw mut event,
-    ));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clEnqueueAcquireEGLObjectsKHR(
+            command_queue,
+            num_objects,
+            mem_objects,
+            num_events_in_wait_list,
+            event_wait_list,
+            &raw mut event,
+        ),
+        clEnqueueAcquireEGLObjectsKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(event)
     } else {
@@ -132,15 +137,20 @@ pub unsafe fn enqueue_release_egl_objects(
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
-    let status: cl_int = cl_call!(cl_egl::clEnqueueReleaseEGLObjectsKHR(
-        command_queue,
-        num_objects,
-        mem_objects,
-        num_events_in_wait_list,
-        event_wait_list,
-        &raw mut event,
-    ));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clEnqueueReleaseEGLObjectsKHR(
+            command_queue,
+            num_objects,
+            mem_objects,
+            num_events_in_wait_list,
+            event_wait_list,
+            &raw mut event,
+        ),
+        clEnqueueReleaseEGLObjectsKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(event)
     } else {
@@ -169,13 +179,13 @@ pub unsafe fn create_event_from_egl_sync_khr(
     sync: CLeglSyncKHR,
     display: CLeglDisplayKHR,
 ) -> Result<cl_event, cl_int> {
+    let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
-    let event: cl_event = cl_call!(cl_egl::clCreateEventFromEGLSyncKHR(
-        context,
-        sync,
-        display,
-        &raw mut status
-    ));
+    let event: cl_event = cl_call_ext!(
+        platform,
+        clCreateEventFromEGLSyncKHR(context, sync, display, &raw mut status),
+        clCreateEventFromEGLSyncKHR_t
+    );
     if CL_SUCCESS == status {
         Ok(event)
     } else {

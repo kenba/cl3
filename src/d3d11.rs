@@ -1,4 +1,4 @@
-// Copyright (c) 2021-2025 Via Technology Ltd.
+// Copyright (c) 2021-2026 Via Technology Ltd.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -24,6 +24,8 @@ pub use opencl_sys::{
     CL_INVALID_VALUE, CL_SUCCESS, cl_context, cl_int, cl_mem_flags, cl_mem_object_type, cl_uint,
 };
 
+use crate::cl_call_ext;
+use crate::platform::get_extension_function_address_for_platform;
 #[allow(unused_imports)]
 use libc::c_void;
 #[allow(unused_imports)]
@@ -36,31 +38,40 @@ pub unsafe fn get_supported_d3d11_texture_formats_intel(
     image_type: cl_mem_object_type,
     plane: cl_uint,
 ) -> Result<Vec<cl_uint>, cl_int> {
+    let platform = crate::context::get_platform_id(context)?;
     let mut count: cl_uint = 0;
-    let status: cl_int = cl_call!(cl_d3d11::clGetSupportedD3D11TextureFormatsINTEL(
-        context,
-        flags,
-        image_type,
-        plane,
-        0,
-        ptr::null_mut(),
-        &raw mut count,
-    ));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clGetSupportedD3D11TextureFormatsINTEL(
+            context,
+            flags,
+            image_type,
+            plane,
+            0,
+            ptr::null_mut(),
+            &raw mut count,
+        ),
+        clGetSupportedD3D11TextureFormatsINTEL_t
+    );
     if CL_SUCCESS != status {
         Err(status)
     } else if 0 < count {
         // Get the d3d11_formats.
         let len = count as usize;
         let mut ids: Vec<cl_uint> = Vec::with_capacity(len);
-        let status: cl_int = cl_call!(cl_d3d11::clGetSupportedD3D11TextureFormatsINTEL(
-            context,
-            flags,
-            image_type,
-            plane,
-            count,
-            ids.as_mut_ptr(),
-            ptr::null_mut(),
-        ));
+        let status: cl_int = cl_call_ext!(
+            platform,
+            clGetSupportedD3D11TextureFormatsINTEL(
+                context,
+                flags,
+                image_type,
+                plane,
+                count,
+                ids.as_mut_ptr(),
+                ptr::null_mut(),
+            ),
+            clGetSupportedD3D11TextureFormatsINTEL_t
+        );
         if CL_SUCCESS == status {
             Ok(ids)
         } else {

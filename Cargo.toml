@@ -93,6 +93,7 @@ path = "examples/clinfo.rs"
 [lints.clippy]
 enum_glob_use = "deny"
 missing_errors_doc = "allow"
+macro_metavars_in_unsafe = "allow"
 module_name_repetitions = "allow"
 nursery = { level = "deny", priority = -1 }
 pedantic =  { level = "deny", priority = -1 }

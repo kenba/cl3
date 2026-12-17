@@ -27,12 +27,12 @@
 pub use opencl_sys::*;
 
 #[allow(unused_imports)]
-use super::error_codes::DLOPEN_FUNCTION_NOT_AVAILABLE;
+use crate::error_codes::DLOPEN_FUNCTION_NOT_AVAILABLE;
 #[allow(unused_imports)]
-use super::info_type::InfoType;
-use super::platform::get_extension_function_address_for_platform;
+use crate::info_type::InfoType;
+use crate::platform::get_extension_function_address_for_platform;
 #[allow(unused_imports)]
-use super::{api_info_size, api_info_value, api_info_vector};
+use crate::{api_info_size, api_info_value, api_info_vector};
 #[allow(unused_imports)]
 use libc::{c_char, c_int, c_void, intptr_t, size_t};
 #[allow(unused_imports)]
@@ -40,6 +40,7 @@ use std::mem;
 #[allow(unused_imports)]
 use std::ptr;
 
+#[macro_export]
 macro_rules! cl_call_ext {
     ($platform:expr, $func:ident($($arg:expr),* $(,)?), $fn_type:ty) => {{
         if let Ok(ptr) = get_extension_function_address_for_platform($platform, stringify!($func)) {

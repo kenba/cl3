@@ -1,4 +1,4 @@
-// Copyright (c) 2021-2025 Via Technology Ltd.
+// Copyright (c) 2021-2026 Via Technology Ltd.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -28,11 +28,15 @@ pub use opencl_sys::{
     CL_KHR_GL_SHARING, CL_SUCCESS, CL_WGL_HDC_KHR, cl_GLenum, cl_GLint, cl_GLsync, cl_GLuint,
     cl_command_queue, cl_context, cl_context_properties, cl_event, cl_gl_context_info,
     cl_gl_object_type, cl_gl_platform_info, cl_gl_texture_info, cl_int, cl_mem, cl_mem_flags,
-    cl_uint,
+    cl_uint, clCreateEventFromGLsyncKHR_t, clCreateFromGLBuffer_t, clCreateFromGLRenderbuffer_t,
+    clCreateFromGLTexture_t, clCreateFromGLTexture2D_t, clCreateFromGLTexture3D_t,
+    clEnqueueAcquireGLObjects_t, clEnqueueReleaseGLObjects_t,
 };
 
-use super::info_type::InfoType;
-use super::{api_info_size, api_info_value, api_info_vector};
+use crate::cl_call_ext;
+use crate::info_type::InfoType;
+use crate::platform::get_extension_function_address_for_platform;
+use crate::{api_info_size, api_info_value, api_info_vector};
 #[allow(unused_imports)]
 use libc::{c_void, intptr_t, size_t};
 use std::mem;
@@ -55,13 +59,13 @@ pub unsafe fn create_from_gl_buffer(
     flags: cl_mem_flags,
     bufobj: cl_GLuint,
 ) -> Result<cl_mem, cl_int> {
+    let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
-    let mem = cl_call!(clCreateFromGLBuffer(
-        context,
-        flags,
-        bufobj,
-        &raw mut status
-    ));
+    let mem = cl_call_ext!(
+        platform,
+        clCreateFromGLBuffer(context, flags, bufobj, &raw mut status),
+        clCreateFromGLBuffer_t
+    );
     if CL_SUCCESS == status {
         Ok(mem)
     } else {
@@ -93,15 +97,20 @@ pub unsafe fn create_from_gl_texture(
     miplevel: cl_GLint,
     texture: cl_GLuint,
 ) -> Result<cl_mem, cl_int> {
+    let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
-    let mem = cl_call!(clCreateFromGLTexture(
-        context,
-        flags,
-        texture_target,
-        miplevel,
-        texture,
-        &raw mut status,
-    ));
+    let mem = cl_call_ext!(
+        platform,
+        clCreateFromGLTexture(
+            context,
+            flags,
+            texture_target,
+            miplevel,
+            texture,
+            &raw mut status,
+        ),
+        clCreateFromGLTexture_t
+    );
     if CL_SUCCESS == status {
         Ok(mem)
     } else {
@@ -127,13 +136,13 @@ pub unsafe fn create_from_gl_render_buffer(
     flags: cl_mem_flags,
     renderbuffer: cl_GLuint,
 ) -> Result<cl_mem, cl_int> {
+    let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
-    let mem = cl_call!(clCreateFromGLRenderbuffer(
-        context,
-        flags,
-        renderbuffer,
-        &raw mut status
-    ));
+    let mem = cl_call_ext!(
+        platform,
+        clCreateFromGLRenderbuffer(context, flags, renderbuffer, &raw mut status),
+        clCreateFromGLRenderbuffer_t
+    );
     if CL_SUCCESS == status {
         Ok(mem)
     } else {
@@ -228,15 +237,20 @@ pub unsafe fn enqueue_acquire_gl_objects(
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
-    let status: cl_int = cl_call!(clEnqueueAcquireGLObjects(
-        command_queue,
-        num_objects,
-        mem_objects,
-        num_events_in_wait_list,
-        event_wait_list,
-        &raw mut event,
-    ));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clEnqueueAcquireGLObjects(
+            command_queue,
+            num_objects,
+            mem_objects,
+            num_events_in_wait_list,
+            event_wait_list,
+            &raw mut event,
+        ),
+        clEnqueueAcquireGLObjects_t
+    );
     if CL_SUCCESS == status {
         Ok(event)
     } else {
@@ -263,15 +277,20 @@ pub unsafe fn enqueue_release_gl_objects(
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
+    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
-    let status: cl_int = cl_call!(clEnqueueReleaseGLObjects(
-        command_queue,
-        num_objects,
-        mem_objects,
-        num_events_in_wait_list,
-        event_wait_list,
-        &raw mut event,
-    ));
+    let status: cl_int = cl_call_ext!(
+        platform,
+        clEnqueueReleaseGLObjects(
+            command_queue,
+            num_objects,
+            mem_objects,
+            num_events_in_wait_list,
+            event_wait_list,
+            &raw mut event,
+        ),
+        clEnqueueReleaseGLObjects_t
+    );
     if CL_SUCCESS == status {
         Ok(event)
     } else {
@@ -316,15 +335,20 @@ pub unsafe fn create_from_gl_texture_2d(
     miplevel: cl_GLint,
     texture: cl_GLuint,
 ) -> Result<cl_mem, cl_int> {
+    let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
-    let mem = cl_call!(clCreateFromGLTexture2D(
-        context,
-        flags,
-        texture_target,
-        miplevel,
-        texture,
-        &raw mut status,
-    ));
+    let mem = cl_call_ext!(
+        platform,
+        clCreateFromGLTexture2D(
+            context,
+            flags,
+            texture_target,
+            miplevel,
+            texture,
+            &raw mut status,
+        ),
+        clCreateFromGLTexture2D_t
+    );
     if CL_SUCCESS == status {
         Ok(mem)
     } else {
@@ -368,15 +392,20 @@ pub unsafe fn create_from_gl_texture_3d(
     miplevel: cl_GLint,
     texture: cl_GLuint,
 ) -> Result<cl_mem, cl_int> {
+    let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
-    let mem = cl_call!(clCreateFromGLTexture3D(
-        context,
-        flags,
-        texture_target,
-        miplevel,
-        texture,
-        &raw mut status,
-    ));
+    let mem = cl_call_ext!(
+        platform,
+        clCreateFromGLTexture3D(
+            context,
+            flags,
+            texture_target,
+            miplevel,
+            texture,
+            &raw mut status,
+        ),
+        clCreateFromGLTexture3D_t
+    );
     if CL_SUCCESS == status {
         Ok(mem)
     } else {
@@ -508,9 +537,15 @@ pub fn create_event_from_gl_sync_khr(
     context: cl_context,
     sync: cl_GLsync,
 ) -> Result<cl_event, cl_int> {
+    let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
-    let event: cl_event =
-        unsafe { cl_call!(clCreateEventFromGLsyncKHR(context, sync, &raw mut status)) };
+    let event: cl_event = unsafe {
+        cl_call_ext!(
+            platform,
+            clCreateEventFromGLsyncKHR(context, sync, &raw mut status),
+            clCreateEventFromGLsyncKHR_t
+        )
+    };
     if CL_SUCCESS == status {
         Ok(event)
     } else {
