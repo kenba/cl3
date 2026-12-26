@@ -1,4 +1,4 @@
-// Copyright (c) 2020-2024 Via Technology Ltd.
+// Copyright (c) 2020-2026 Via Technology Ltd.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -15,9 +15,89 @@
 use libc::{intptr_t, size_t};
 use opencl_sys::{
     CL_LUID_SIZE_KHR, CL_UUID_SIZE_KHR, cl_image_format, cl_int, cl_name_version, cl_uchar,
-    cl_uint, cl_ulong,
+    cl_uint, cl_ulong, cl_version, version_major, version_minor, version_patch,
 };
 use std::fmt;
+
+/// The index of the major version character in an `OpenCL` version string.
+pub const OPENCL_MAJOR_VERSION_INDEX: usize = 7;
+/// The index of the minor version character in an `OpenCL` version string.
+pub const OPENCL_MINOR_VERSION_INDEX: usize = 9;
+
+/// Get the major version character from an `OpenCL` version string.
+#[must_use]
+pub const fn get_major_version_character(version_array: &[u8]) -> Option<u8> {
+    if version_array.len() < OPENCL_MINOR_VERSION_INDEX + 1 {
+        None
+    } else {
+        Some(version_array[OPENCL_MAJOR_VERSION_INDEX])
+    }
+}
+
+/// Get the minor version character from an `OpenCL` version string.
+#[must_use]
+pub const fn get_minor_version_character(version_array: &[u8]) -> Option<u8> {
+    if version_array.len() < OPENCL_MINOR_VERSION_INDEX + 1 {
+        None
+    } else {
+        Some(version_array[OPENCL_MINOR_VERSION_INDEX])
+    }
+}
+
+/// A `newtype` around `cl_version`
+#[derive(Debug, Copy, Clone)]
+pub struct Version(pub cl_version);
+
+impl Version {
+    #[must_use]
+    pub const fn version_major(&self) -> u32 {
+        version_major(self.0)
+    }
+
+    #[must_use]
+    pub const fn version_minor(&self) -> u32 {
+        version_minor(self.0)
+    }
+
+    #[must_use]
+    pub const fn version_patch(&self) -> u32 {
+        version_patch(self.0)
+    }
+}
+
+impl fmt::Display for Version {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(
+            f,
+            "{}.{}.{}",
+            self.version_major(),
+            self.version_minor(),
+            self.version_patch()
+        )
+    }
+}
+
+/// A `newtype` around `cl_name_version`
+#[derive(Debug, Copy, Clone)]
+pub struct NameVersion(pub cl_name_version);
+
+impl NameVersion {
+    #[must_use]
+    pub fn name(&self) -> String {
+        String::from_utf8_lossy(&self.0.name).to_string()
+    }
+
+    #[must_use]
+    pub const fn version(&self) -> Version {
+        Version(self.0.version)
+    }
+}
+
+impl fmt::Display for NameVersion {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{}: {}", self.name(), self.version())
+    }
+}
 
 /// A Rust enum to handle `OpenCL` API "Info" function return types.
 /// Each of the data types may be extracted from the enum using its associated
@@ -65,6 +145,12 @@ impl From<InfoType> for i32 {
 impl From<InfoType> for u32 {
     fn from(value: InfoType) -> Self {
         match_info_type!(value, InfoType::Uint)
+    }
+}
+
+impl From<InfoType> for Version {
+    fn from(value: InfoType) -> Self {
+        Self(match_info_type!(value, InfoType::Uint))
     }
 }
 
@@ -131,6 +217,13 @@ impl From<InfoType> for Vec<isize> {
 impl From<InfoType> for Vec<cl_name_version> {
     fn from(value: InfoType) -> Self {
         match_info_type!(value, InfoType::VecNameVersion)
+    }
+}
+
+impl From<InfoType> for Vec<NameVersion> {
+    fn from(value: InfoType) -> Self {
+        let values = match_info_type!(value, InfoType::VecNameVersion);
+        values.iter().map(|&v| NameVersion(v)).collect()
     }
 }
 
@@ -322,6 +415,7 @@ impl InfoType {
         Vec::<Vec<u8>>::from(self)
     }
 }
+
 #[cfg(test)]
 mod tests {
     use crate::device::{
