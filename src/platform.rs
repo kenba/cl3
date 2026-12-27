@@ -241,6 +241,7 @@ pub fn get_extension_function_address_for_platform(
 mod tests {
     use super::*;
     use crate::error_codes::error_text;
+    use crate::info_type::get_major_version_character;
 
     #[test]
     fn test_get_platform_info() {
@@ -294,12 +295,13 @@ mod tests {
         let platform_ids = get_platform_ids().unwrap();
 
         // Choose the first platform with an OpenCL 3 version
-        let opencl_3: &str = "OpenCL 3";
         let mut platform_3: Option<cl_platform_id> = None;
         for id in platform_ids {
-            let value = get_platform_info(id, CL_PLATFORM_VERSION).unwrap();
-            let value: String = value.into();
-            if value.contains(opencl_3) {
+            let platform_version: Vec<u8> =
+                get_platform_info(id, CL_PLATFORM_VERSION).unwrap().into();
+            let is_opencl_3 =
+                get_major_version_character(&platform_version).is_some_and(|c| c == b'3');
+            if is_opencl_3 {
                 platform_3 = Some(id);
                 break;
             }

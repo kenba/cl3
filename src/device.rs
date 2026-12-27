@@ -819,6 +819,7 @@ pub const fn device_type_text(dev_type: cl_device_type) -> &'static str {
 mod tests {
     use super::*;
     use crate::error_codes::ClError;
+    use crate::info_type::{get_major_version_character, get_minor_version_character};
     use crate::platform::{CL_PLATFORM_VERSION, get_platform_ids, get_platform_info};
 
     #[test]
@@ -855,16 +856,20 @@ mod tests {
         println!("Device vendor is: {}", vendor_id_text(value));
         assert!(0 < value);
 
-        let value = get_device_info(device_id, CL_DEVICE_VERSION).unwrap();
-        let value: String = value.into();
-        println!("CL_DEVICE_VERSION: {}", value);
-        assert!(!value.is_empty());
+        let device_version: Vec<u8> = get_device_info(device_id, CL_DEVICE_VERSION)
+            .unwrap()
+            .into();
+        println!(
+            "CL_DEVICE_VERSION: {}",
+            String::from_utf8_lossy(&device_version)
+        );
+        assert!(!device_version.is_empty());
 
-        let opencl_2: &str = "OpenCL 2";
-        let is_opencl_2: bool = value.contains(opencl_2);
+        let is_opencl_2: bool =
+            get_major_version_character(&device_version).is_some_and(|c| c == b'2');
 
-        let opencl_2_1: &str = "OpenCL 2.1";
-        let is_opencl_2_1: bool = value.contains(opencl_2_1);
+        let is_opencl_2_1: bool =
+            is_opencl_2 && get_minor_version_character(&device_version).is_some_and(|c| c == b'1');
 
         let value = get_device_info(device_id, CL_DEVICE_MAX_COMPUTE_UNITS).unwrap();
         let value = cl_uint::from(value);
@@ -1884,12 +1889,13 @@ mod tests {
         let platform_ids = get_platform_ids().unwrap();
 
         // Choose the first OpenCL 3 platform with an OpenCL 3 GPU device
-        let opencl_3: &str = "OpenCL 3";
         let mut device_3: Option<cl_device_id> = None;
         for id in platform_ids {
-            let value = get_platform_info(id, CL_PLATFORM_VERSION).unwrap();
-            let value: String = value.into();
-            if value.contains(opencl_3) {
+            let device_version: Vec<u8> =
+                get_platform_info(id, CL_PLATFORM_VERSION).unwrap().into();
+            let device_is_opencl_3 =
+                get_major_version_character(&device_version).is_some_and(|c| c == b'3');
+            if device_is_opencl_3 {
                 let device_ids = get_device_ids(id, CL_DEVICE_TYPE_GPU).unwrap();
                 for device_id in device_ids {
                     if get_device_info(device_id, CL_DEVICE_NUMERIC_VERSION).is_ok() {
