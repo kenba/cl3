@@ -621,11 +621,15 @@ pub fn get_program_build_info(
 mod tests {
     use super::*;
     use crate::context::{create_context, release_context};
-    use crate::device::{CL_DEVICE_TYPE_ALL, get_device_ids};
-    #[allow(unused_imports)]
+    use crate::device::{
+        CL_DEVICE_TYPE_ALL, CL_DEVICE_TYPE_GPU, CL_DEVICE_VERSION, get_device_ids, get_device_info,
+    };
     use crate::error_codes::error_text;
-    use crate::platform::get_platform_ids;
+    #[allow(unused_imports)]
+    use crate::info_type::{get_major_version_character, get_minor_version_character};
+    use crate::platform::{CL_PLATFORM_VERSION, get_platform_ids, get_platform_info};
     use std::ffi::CString;
+    use std::fs;
 
     #[test]
     fn test_program() {
@@ -865,6 +869,68 @@ mod tests {
         unsafe {
             release_program(program).unwrap();
             release_context(context).unwrap();
+        }
+    }
+
+    #[cfg(any(feature = "CL_VERSION_2_1", feature = "dynamic"))]
+    #[test]
+    fn test_create_and_build_spirv_program() {
+        let platform_ids = get_platform_ids().unwrap();
+
+        // Choose the first device that supports OpenCL 2.1 or above
+        let mut device_id: Option<cl_device_id> = None;
+        'outer: for id in platform_ids {
+            let platform_version: Vec<u8> =
+                get_platform_info(id, CL_PLATFORM_VERSION).unwrap().into();
+            let ver_major = get_major_version_character(&platform_version).unwrap();
+            let ver_minor = get_minor_version_character(&platform_version).unwrap();
+            let platform_is_opencl_3 = ver_major == b'3' || ver_major == b'2' && ver_minor != b'0';
+            if platform_is_opencl_3 {
+                let device_ids = get_device_ids(id, CL_DEVICE_TYPE_GPU).unwrap();
+                for id in device_ids {
+                    let device_version: Vec<u8> =
+                        get_device_info(id, CL_DEVICE_VERSION).unwrap().into();
+                    let ver_major = get_major_version_character(&device_version).unwrap();
+                    let ver_minor = get_minor_version_character(&device_version).unwrap();
+                    let device_is_opencl_3 =
+                        ver_major == b'3' || ver_major == b'2' && ver_minor != b'0';
+                    if device_is_opencl_3 {
+                        device_id = Some(id);
+                        break 'outer;
+                    }
+                }
+            }
+        }
+
+        if let Some(device_id) = device_id {
+            let device_ids = vec![device_id];
+            let context = create_context(&device_ids, ptr::null(), None, ptr::null_mut()).unwrap();
+
+            let spirv_il: Vec<u8> = fs::read("examples/saxpy_float.spv").unwrap();
+
+            let program = create_program_with_il(context, &spirv_il).unwrap();
+            build_program(
+                program,
+                &device_ids,
+                &CString::default(),
+                None,
+                core::ptr::null_mut(),
+            )
+            .unwrap();
+            let count: usize = get_program_info(program, CL_PROGRAM_NUM_KERNELS)
+                .unwrap()
+                .into();
+            assert_eq!(1, count);
+            let value: Vec<u8> = get_program_info(program, CL_PROGRAM_KERNEL_NAMES)
+                .unwrap()
+                .into();
+            let names = String::from_utf8_lossy(&value);
+            assert!(names.contains("saxpy_float"));
+
+            unsafe {
+                release_program(program).unwrap();
+                release_context(context).unwrap();
+            }
         }
     }
 }
