@@ -1890,17 +1890,21 @@ mod tests {
 
         // Choose the first OpenCL 3 platform with an OpenCL 3 GPU device
         let mut device_3: Option<cl_device_id> = None;
-        for id in platform_ids {
-            let device_version: Vec<u8> =
+        'outer: for id in platform_ids {
+            let platform_version: Vec<u8> =
                 get_platform_info(id, CL_PLATFORM_VERSION).unwrap().into();
-            let device_is_opencl_3 =
-                get_major_version_character(&device_version).is_some_and(|c| c == b'3');
-            if device_is_opencl_3 {
+            let platform_is_opencl_3 =
+                get_major_version_character(&platform_version).is_some_and(|c| c == b'3');
+            if platform_is_opencl_3 {
                 let device_ids = get_device_ids(id, CL_DEVICE_TYPE_GPU).unwrap();
-                for device_id in device_ids {
-                    if get_device_info(device_id, CL_DEVICE_NUMERIC_VERSION).is_ok() {
-                        device_3 = Some(device_id);
-                        break;
+                for id in device_ids {
+                    let device_version: Vec<u8> =
+                        get_device_info(id, CL_DEVICE_VERSION).unwrap().into();
+                    let device_is_opencl_3 =
+                        get_major_version_character(&device_version).is_some_and(|c| c == b'3');
+                    if device_is_opencl_3 {
+                        device_3 = Some(id);
+                        break 'outer;
                     }
                 }
             }

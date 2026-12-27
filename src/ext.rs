@@ -2589,11 +2589,12 @@ pub fn set_perf_hint_qcom(context: cl_context, perf_hint: cl_perf_hint_qcom) -> 
 mod tests {
     use super::*;
     use crate::context::{create_context, release_context};
-    use crate::device::{CL_DEVICE_TYPE_GPU, get_device_ids};
+    use crate::device::{CL_DEVICE_TYPE_GPU, get_device_ids, get_device_info};
     use crate::error_codes::error_text;
     use crate::platform::{get_platform_ids, get_platform_info};
     pub use opencl_sys::{
-        CL_SEMAPHORE_TYPE_BINARY_KHR, CL_SEMAPHORE_TYPE_KHR, cl_semaphore_properties_khr,
+        CL_KHR_SEMAPHORE_EXTENSION_NAME, CL_SEMAPHORE_TYPE_BINARY_KHR, CL_SEMAPHORE_TYPE_KHR,
+        cl_semaphore_properties_khr,
     };
 
     #[cfg(any(feature = "cl_khr_semaphore", feature = "dynamic"))]
@@ -2601,15 +2602,27 @@ mod tests {
     fn test_create_semaphore() {
         let platform_ids = get_platform_ids().unwrap();
 
-        // Choose the first platform
-        let platform_id = platform_ids[0];
+        // Choose the first GPU device that supports cl_khr_semaphore
+        let mut device_id: Option<cl_device_id> = None;
+        'outer: for id in platform_ids {
+            let extensions: String = get_platform_info(id, CL_PLATFORM_EXTENSIONS)
+                .unwrap()
+                .into();
+            if extensions.contains(CL_KHR_SEMAPHORE_EXTENSION_NAME) {
+                let device_ids = get_device_ids(id, CL_DEVICE_TYPE_GPU).unwrap();
+                for id in device_ids {
+                    let extensions: String =
+                        get_device_info(id, CL_DEVICE_EXTENSIONS).unwrap().into();
+                    if extensions.contains(CL_KHR_SEMAPHORE_EXTENSION_NAME) {
+                        device_id = Some(id);
+                        break 'outer;
+                    }
+                }
+            }
+        }
 
-        let value = get_platform_info(platform_id, CL_PLATFORM_EXTENSIONS).unwrap();
-        let extensions: String = value.into();
-        if extensions.contains("cl_khr_semaphore") {
-            let device_ids = get_device_ids(platform_id, CL_DEVICE_TYPE_GPU).unwrap();
-            assert!(0 < device_ids.len());
-
+        if let Some(device_id) = device_id {
+            let device_ids = vec![device_id];
             let context = create_context(&device_ids, ptr::null(), None, ptr::null_mut());
             let context = context.unwrap();
 
