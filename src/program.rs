@@ -825,19 +825,10 @@ mod tests {
         let context = create_context(&device_ids, ptr::null(), None, ptr::null_mut());
         let context = context.unwrap();
 
-        let source = r#"
-            kernel void saxpy_float (global float* z,
-                global float const* x,
-                global float const* y,
-                float a)
-            {
-            size_t i = get_global_id(0);
-            z[i] = a*x[i] + y[i];
-            }
-        "#;
+        let source: String = fs::read_to_string("examples/saxpy_float.cl").unwrap();
 
         // Convert source to an array
-        let sources = [source];
+        let sources = [source.as_str()];
         let program = create_program_with_source(context, &sources).unwrap();
 
         use std::ffi::CString;
