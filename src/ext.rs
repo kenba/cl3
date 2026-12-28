@@ -2592,10 +2592,12 @@ mod tests {
     use crate::device::{CL_DEVICE_TYPE_GPU, get_device_ids, get_device_info};
     use crate::error_codes::error_text;
     use crate::platform::{get_platform_ids, get_platform_info};
+    use crate::program::{build_program, get_program_info, release_program};
     pub use opencl_sys::{
-        CL_KHR_SEMAPHORE_EXTENSION_NAME, CL_SEMAPHORE_TYPE_BINARY_KHR, CL_SEMAPHORE_TYPE_KHR,
-        cl_semaphore_properties_khr,
+        CL_SEMAPHORE_TYPE_BINARY_KHR, CL_SEMAPHORE_TYPE_KHR, cl_semaphore_properties_khr,
     };
+    use std::ffi::CString;
+    use std::fs;
 
     #[cfg(any(feature = "cl_khr_semaphore", feature = "dynamic"))]
     #[test]
@@ -2654,6 +2656,62 @@ mod tests {
             }
 
             unsafe { release_context(context).unwrap() };
+        }
+    }
+
+    #[cfg(any(feature = "cl_khr_il_program", feature = "dynamic"))]
+    #[test]
+    fn test_create_program_with_il_khr() {
+        let platform_ids = get_platform_ids().unwrap();
+
+        // Choose the first GPU device that supports cl_khr_il_program
+        let mut device_id: Option<cl_device_id> = None;
+        'outer: for id in platform_ids {
+            let extensions: String = get_platform_info(id, CL_PLATFORM_EXTENSIONS)
+                .unwrap()
+                .into();
+            if extensions.contains(CL_KHR_IL_PROGRAM_EXTENSION_NAME) {
+                let device_ids = get_device_ids(id, CL_DEVICE_TYPE_GPU).unwrap();
+                for id in device_ids {
+                    let extensions: String =
+                        get_device_info(id, CL_DEVICE_EXTENSIONS).unwrap().into();
+                    if extensions.contains(CL_KHR_IL_PROGRAM_EXTENSION_NAME) {
+                        device_id = Some(id);
+                        break 'outer;
+                    }
+                }
+            }
+        }
+
+        if let Some(device_id) = device_id {
+            let device_ids = vec![device_id];
+            let context = create_context(&device_ids, ptr::null(), None, ptr::null_mut()).unwrap();
+
+            let spirv_il: Vec<u8> = fs::read("examples/saxpy_float.spv").unwrap();
+
+            let program = create_program_with_il_khr(context, &spirv_il).unwrap();
+            build_program(
+                program,
+                &device_ids,
+                &CString::default(),
+                None,
+                core::ptr::null_mut(),
+            )
+            .unwrap();
+            let count: usize = get_program_info(program, CL_PROGRAM_NUM_KERNELS)
+                .unwrap()
+                .into();
+            assert_eq!(1, count);
+            let value: Vec<u8> = get_program_info(program, CL_PROGRAM_KERNEL_NAMES)
+                .unwrap()
+                .into();
+            let names = String::from_utf8_lossy(&value);
+            assert!(names.contains("saxpy_float"));
+
+            unsafe {
+                release_program(program).unwrap();
+                release_context(context).unwrap();
+            }
         }
     }
 }
