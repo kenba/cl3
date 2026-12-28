@@ -14,8 +14,9 @@
 
 use libc::{intptr_t, size_t};
 use opencl_sys::{
-    CL_LUID_SIZE_KHR, CL_UUID_SIZE_KHR, cl_image_format, cl_int, cl_name_version, cl_uchar,
-    cl_uint, cl_ulong, cl_version, version_major, version_minor, version_patch,
+    CL_INVALID_DEVICE, CL_LUID_SIZE_KHR, CL_UUID_SIZE_KHR, CL_VERSION_MINOR_BITS,
+    CL_VERSION_PATCH_BITS, cl_image_format, cl_int, cl_name_version, cl_uchar, cl_uint, cl_ulong,
+    cl_version, version_major, version_minor, version_patch,
 };
 use std::fmt;
 
@@ -45,35 +46,51 @@ pub const fn get_minor_version_character(version_array: &[u8]) -> Option<u8> {
 }
 
 /// A `newtype` around `cl_version`
-#[derive(Debug, Copy, Clone)]
+#[derive(Copy, Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub struct Version(pub cl_version);
 
 impl Version {
     #[must_use]
-    pub const fn version_major(&self) -> u32 {
+    pub const fn new(major: u32, minor: u32, patch: u32) -> Self {
+        let major = major << (CL_VERSION_MINOR_BITS + CL_VERSION_PATCH_BITS);
+        let minor = minor << CL_VERSION_PATCH_BITS;
+        Self(major | minor | patch)
+    }
+
+    #[must_use]
+    pub const fn major(&self) -> u32 {
         version_major(self.0)
     }
 
     #[must_use]
-    pub const fn version_minor(&self) -> u32 {
+    pub const fn minor(&self) -> u32 {
         version_minor(self.0)
     }
 
     #[must_use]
-    pub const fn version_patch(&self) -> u32 {
+    pub const fn patch(&self) -> u32 {
         version_patch(self.0)
+    }
+}
+
+impl TryFrom<&[u8]> for Version {
+    type Error = cl_int;
+
+    fn try_from(value: &[u8]) -> Result<Self, Self::Error> {
+        let major_char = get_major_version_character(value).ok_or(CL_INVALID_DEVICE)?;
+        let minor_char = get_minor_version_character(value).ok_or(CL_INVALID_DEVICE)?;
+
+        Ok(Self::new(
+            (major_char - b'0').into(),
+            (minor_char - b'0').into(),
+            0,
+        ))
     }
 }
 
 impl fmt::Display for Version {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(
-            f,
-            "{}.{}.{}",
-            self.version_major(),
-            self.version_minor(),
-            self.version_patch()
-        )
+        write!(f, "{}.{}.{}", self.major(), self.minor(), self.patch())
     }
 }
 
@@ -418,14 +435,37 @@ impl InfoType {
 
 #[cfg(test)]
 mod tests {
+    use super::Version;
     use crate::device::{
         CL_DEVICE_MAX_WORK_ITEM_SIZES, CL_DEVICE_NAME, CL_DEVICE_PARTITION_PROPERTIES,
         CL_DEVICE_TYPE, CL_DEVICE_TYPE_ALL, CL_DEVICE_VENDOR_ID, CL_DRIVER_VERSION, get_device_ids,
         get_device_info,
     };
+    use crate::error_codes::CL_INVALID_DEVICE;
     use crate::platform::{
         CL_PLATFORM_NAME, CL_PLATFORM_VERSION, get_platform_ids, get_platform_info,
     };
+
+    #[test]
+    fn test_version() {
+        let value_312 = Version::new(3, 1, 2);
+        assert_eq!(3, value_312.major());
+        assert_eq!(1, value_312.minor());
+        assert_eq!(2, value_312.patch());
+        assert!(value_312 == value_312);
+
+        let valid_str: &str = "OpenCL 3.1";
+        let value_310 = Version::try_from(valid_str.as_bytes()).unwrap();
+        assert_eq!(3, value_310.major());
+        assert_eq!(1, value_310.minor());
+        assert_eq!(0, value_310.patch());
+
+        assert!(value_310 < value_312);
+
+        let invalid_str: &str = "OpenC 3.1";
+        let value = Version::try_from(invalid_str.as_bytes());
+        assert_eq!(Err(CL_INVALID_DEVICE), value);
+    }
 
     #[test]
     fn test_debug_display_info() {

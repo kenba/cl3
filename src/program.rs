@@ -626,7 +626,7 @@ mod tests {
     };
     use crate::error_codes::error_text;
     #[allow(unused_imports)]
-    use crate::info_type::{get_major_version_character, get_minor_version_character};
+    use crate::info_type::Version;
     use crate::platform::{CL_PLATFORM_VERSION, get_platform_ids, get_platform_info};
     use std::ffi::CString;
     use std::fs;
@@ -866,26 +866,23 @@ mod tests {
     #[cfg(any(feature = "CL_VERSION_2_1", feature = "dynamic"))]
     #[test]
     fn test_create_and_build_spirv_program() {
-        let platform_ids = get_platform_ids().unwrap();
+        const OPENCL_2_1: Version = Version::new(2, 1, 0);
 
         // Choose the first device that supports OpenCL 2.1 or above
+        let platform_ids = get_platform_ids().unwrap();
         let mut device_id: Option<cl_device_id> = None;
         'outer: for id in platform_ids {
             let platform_version: Vec<u8> =
                 get_platform_info(id, CL_PLATFORM_VERSION).unwrap().into();
-            let ver_major = get_major_version_character(&platform_version).unwrap();
-            let ver_minor = get_minor_version_character(&platform_version).unwrap();
-            let platform_is_opencl_3 = ver_major == b'3' || ver_major == b'2' && ver_minor != b'0';
-            if platform_is_opencl_3 {
+            let platform_version_number = Version::try_from(platform_version.as_slice()).unwrap();
+            if platform_version_number >= OPENCL_2_1 {
                 let device_ids = get_device_ids(id, CL_DEVICE_TYPE_GPU).unwrap();
                 for id in device_ids {
                     let device_version: Vec<u8> =
                         get_device_info(id, CL_DEVICE_VERSION).unwrap().into();
-                    let ver_major = get_major_version_character(&device_version).unwrap();
-                    let ver_minor = get_minor_version_character(&device_version).unwrap();
-                    let device_is_opencl_3 =
-                        ver_major == b'3' || ver_major == b'2' && ver_minor != b'0';
-                    if device_is_opencl_3 {
+                    let device_version_number =
+                        Version::try_from(device_version.as_slice()).unwrap();
+                    if device_version_number >= OPENCL_2_1 {
                         device_id = Some(id);
                         break 'outer;
                     }
