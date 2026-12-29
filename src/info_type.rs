@@ -79,12 +79,17 @@ impl TryFrom<&[u8]> for Version {
     fn try_from(value: &[u8]) -> Result<Self, Self::Error> {
         let major_char = get_major_version_character(value).ok_or(CL_INVALID_DEVICE)?;
         let minor_char = get_minor_version_character(value).ok_or(CL_INVALID_DEVICE)?;
-
-        Ok(Self::new(
-            (major_char - b'0').into(),
-            (minor_char - b'0').into(),
-            0,
-        ))
+        if let b'1'..=b'9' = major_char
+            && let b'0'..=b'9' = minor_char
+        {
+            Ok(Self::new(
+                (major_char - b'0').into(),
+                (minor_char - b'0').into(),
+                0,
+            ))
+        } else {
+            Err(CL_INVALID_DEVICE)
+        }
     }
 }
 
@@ -463,6 +468,10 @@ mod tests {
         assert!(value_310 < value_312);
 
         let invalid_str: &str = "OpenC 3.1";
+        let value = Version::try_from(invalid_str.as_bytes());
+        assert_eq!(Err(CL_INVALID_DEVICE), value);
+
+        let invalid_str: &str = "OpenCL x.1";
         let value = Version::try_from(invalid_str.as_bytes());
         assert_eq!(Err(CL_INVALID_DEVICE), value);
     }
