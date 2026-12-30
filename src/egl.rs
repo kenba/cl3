@@ -21,8 +21,8 @@ pub use opencl_sys::{
     cl_mem_flags, cl_uint,
 };
 
-use super::cl_call_ext;
-use super::platform::get_extension_function_address_for_platform;
+use crate::cl_call_ext;
+use crate::platform::get_extension_function_address_for_platform;
 #[allow(unused_imports)]
 use std::ptr;
 

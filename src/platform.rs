@@ -28,9 +28,9 @@ pub use opencl_sys::{
 };
 
 #[allow(unused_imports)]
-use super::error_codes::EXT_FUNCTION_NOT_AVAILABLE;
-use super::info_type::InfoType;
-use super::{api_info_size, api_info_value, api_info_vector};
+use crate::error_codes::EXT_FUNCTION_NOT_AVAILABLE;
+use crate::info_type::InfoType;
+use crate::{api_info_size, api_info_value, api_info_vector};
 
 use libc::{c_void, size_t, uintptr_t};
 use std::{

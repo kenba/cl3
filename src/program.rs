@@ -1,4 +1,4 @@
-// Copyright (c) 2020-2025 Via Technology Ltd.
+// Copyright (c) 2020-2026 Via Technology Ltd.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -30,8 +30,8 @@ pub use opencl_sys::{
     cl_int, cl_platform_id, cl_program, cl_program_build_info, cl_program_info, cl_uchar, cl_uint,
 };
 
-use super::info_type::InfoType;
-use super::{
+use crate::info_type::InfoType;
+use crate::{
     api_info_size, api_info_value, api_info_vector, api2_info_size, api2_info_value,
     api2_info_vector,
 };

@@ -1,4 +1,4 @@
-// Copyright (c) 2020-2025 Via Technology Ltd.
+// Copyright (c) 2020-2026 Via Technology Ltd.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -25,9 +25,8 @@ pub use opencl_sys::{
     cl_uint,
 };
 
-// use super::device::get_platform;
-use super::info_type::InfoType;
-use super::{api_info_size, api_info_value, api_info_vector};
+use crate::info_type::InfoType;
+use crate::{api_info_size, api_info_value, api_info_vector};
 use libc::{c_char, c_void, intptr_t, size_t};
 use std::mem;
 use std::ptr;
