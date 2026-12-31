@@ -1,4 +1,4 @@
-// Copyright (c) 2020-2024 Via Technology Ltd.
+// Copyright (c) 2020-2026 Via Technology Ltd.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -14,7 +14,7 @@
 
 //! [![crates.io](https://img.shields.io/crates/v/cl3.svg)](https://crates.io/crates/cl3)
 //! [![docs.io](https://docs.rs/cl3/badge.svg)](https://docs.rs/cl3/)
-//! [![OpenCL 3.0](https://img.shields.io/badge/OpenCL-3.0-blue.svg)](https://www.khronos.org/registry/OpenCL/)
+//! [![OpenCL 3.1](https://img.shields.io/badge/OpenCL-3.1-blue.svg)](https://www.khronos.org/registry/OpenCL/)
 //! [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 //! ![Rust](https://github.com/kenba/cl3/workflows/Rust/badge.svg)
 //!
@@ -22,14 +22,15 @@
 //!
 //! # Description
 //!
-//! A functional, safe Rust interface to the Khronos `OpenCL 3.0`
-//! [C API](https://github.com/KhronosGroup/OpenCL-Headers/blob/master/CL/cl.h)
-//! based upon the [opencl-sys](https://crates.io/crates/opencl-sys) `OpenCL` FFI bindings.
-//!
-//! [OpenCL 3.0](https://www.khronos.org/registry/OpenCL/specs/3.0-unified/html/OpenCL_API.html)
-//! is a unified specification that adds little new functionality to previous `OpenCL` versions.
-//! It specifies that all `OpenCL 1.2` features are **mandatory**, while all
-//! `OpenCL 2.x` and `OpenCL 3.0` features are now optional.
+//! A functional, safe Rust interface to the Khronos
+//! [OpenCL C API](https://github.com/KhronosGroup/OpenCL-Headers) based on the
+//! [opencl-sys](https://crates.io/crates/opencl-sys) `OpenCL` FFI bindings.
+//! It is the foundation of the [opencl3](https://crates.io/crates/opencl3) crate
+//! which provides a simpler, object based model of the
+//! [OpenCL](https://registry.khronos.org/OpenCL/specs/unified/html/OpenCL_API.html) API.
+//! 
+//! `OpenCL` also has extensions that enable other features such as `OpenGL` and `Direct X`
+//! interoperability, see [OpenCL Registry](https://registry.khronos.org/OpenCL/).
 //!
 //! ## Design
 //!

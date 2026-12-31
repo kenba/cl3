@@ -2,26 +2,21 @@
 
 [![crates.io](https://img.shields.io/crates/v/cl3.svg)](https://crates.io/crates/cl3)
 [![docs.io](https://docs.rs/cl3/badge.svg)](https://docs.rs/cl3/)
-[![OpenCL 3.0](https://img.shields.io/badge/OpenCL-3.0-blue.svg)](https://www.khronos.org/registry/OpenCL/)
+[![OpenCL 3.1](https://img.shields.io/badge/OpenCL-3.1-blue.svg)](https://www.khronos.org/registry/OpenCL/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Rust](https://github.com/kenba/cl3/workflows/Rust/badge.svg)](https://github.com/kenba/cl3/actions)
 
 A Rust adapter for the Khronos [OpenCL](https://www.khronos.org/registry/OpenCL/) API.
 
-# Description
+## Description
 
 A functional, safe Rust interface to the Khronos
-[OpenCL 3.0 C API](https://github.com/KhronosGroup/OpenCL-Headers)
-based upon the [opencl-sys](https://crates.io/crates/opencl-sys) OpenCL FFI bindings.  
+[OpenCL C API](https://github.com/KhronosGroup/OpenCL-Headers) based on the [opencl-sys](https://crates.io/crates/opencl-sys) OpenCL FFI bindings.
 It is the foundation of the [opencl3](https://crates.io/crates/opencl3) crate
-which provides a simpler, object based model of the OpenCL 3.0 API.
+which provides a simpler, object based model of the
+[OpenCL](https://registry.khronos.org/OpenCL/specs/unified/html/OpenCL_API.html) API.
 
-[OpenCL 3.0](https://www.khronos.org/registry/OpenCL/specs/3.0-unified/html/OpenCL_API.html)
-is a unified specification that adds little new functionality to previous OpenCL versions.  
-It specifies that all **OpenCL 1.2** features are **mandatory**, while all
-OpenCL 2.x and 3.0 features are now optional.
-
-OpenCL also has extensions that enable other features such as OpenGL and Direct X interoperability, see [OpenCL Extensions](https://www.khronos.org/registry/OpenCL/specs/3.0-unified/html/OpenCL_Ext.html). This library includes FFI bindings to use OpenCL extensions.
+OpenCL also has extensions that enable other features such as OpenGL and Direct X interoperability, see [OpenCL Registry](https://registry.khronos.org/OpenCL/).
 
 ## Design
 
@@ -35,7 +30,7 @@ The only exception is `svm_free`, which just provides a safe wrapper for the
 Most of the modules are named after their equivalent "API" sections in
 [cl.h](https://github.com/KhronosGroup/OpenCL-Headers/blob/master/CL/cl.h).
 They contain Rust adapter functions for the OpenCL API C functions defined
-in those sections with their associated types and constants.  
+in those sections with their associated types and constants.
 For more information see the Rust [documentation](https://docs.rs/cl3/).
 
 ## Use
