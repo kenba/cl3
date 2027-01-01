@@ -1,4 +1,4 @@
-// Copyright (c) 2020-2026 Via Technology Ltd.
+// Copyright (c) 2020-2027 Via Technology Ltd.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -28,7 +28,7 @@ pub use opencl_sys::{
 
 use crate::info_type::InfoType;
 use crate::{api_info_size, api_info_value, api_info_vector};
-use libc::{c_void, intptr_t, size_t};
+use core::ffi::c_void;
 use std::mem;
 use std::ptr;
 
@@ -187,7 +187,7 @@ pub fn get_sampler_info(
         }
 
         CL_SAMPLER_CONTEXT => {
-            api_info_value!(get_value, intptr_t, clGetSamplerInfo);
+            api_info_value!(get_value, isize, clGetSamplerInfo);
             Ok(InfoType::Ptr(get_value(sampler, param_name)?))
         }
 

@@ -1,4 +1,4 @@
-// Copyright (c) 2020-2026 Via Technology Ltd.
+// Copyright (c) 2020-2027 Via Technology Ltd.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -47,7 +47,7 @@ use crate::{
     api_info_size, api_info_value, api_info_vector, api2_info_size, api2_info_value,
     api2_info_vector,
 };
-use libc::{c_void, intptr_t, size_t};
+use core::ffi::c_void;
 use std::ffi::CStr;
 use std::mem;
 use std::ptr;
@@ -104,9 +104,9 @@ fn count_kernels_in_program(program: cl_program) -> Result<cl_uint, cl_int> {
 #[inline]
 pub fn create_kernels_in_program(program: cl_program) -> Result<Vec<cl_kernel>, cl_int> {
     let count: cl_uint = count_kernels_in_program(program)?;
-    let mut kernels: Vec<cl_kernel> = Vec::with_capacity(count as size_t);
+    let mut kernels: Vec<cl_kernel> = Vec::with_capacity(count as usize);
     let status: cl_int = unsafe {
-        kernels.set_len(count as size_t);
+        kernels.set_len(count as usize);
         cl_call!(clCreateKernelsInProgram(
             program,
             count,
@@ -197,7 +197,7 @@ pub unsafe fn release_kernel(kernel: cl_kernel) -> Result<(), cl_int> {
 pub unsafe fn set_kernel_arg(
     kernel: cl_kernel,
     arg_index: cl_uint,
-    arg_size: size_t,
+    arg_size: usize,
     arg_value: *const c_void,
 ) -> Result<(), cl_int> {
     let status: cl_int = cl_call!(clSetKernelArg(kernel, arg_index, arg_size, arg_value));
@@ -253,7 +253,7 @@ pub unsafe fn set_kernel_arg_svm_pointer(
 pub unsafe fn set_kernel_exec_info(
     kernel: cl_kernel,
     param_name: cl_kernel_exec_info,
-    param_value_size: size_t,
+    param_value_size: usize,
     param_value: *const c_void,
 ) -> Result<(), cl_int> {
     let status: cl_int = cl_call!(clSetKernelExecInfo(
@@ -295,7 +295,7 @@ pub fn get_kernel_info(kernel: cl_kernel, param_name: cl_kernel_info) -> Result<
         }
 
         CL_KERNEL_CONTEXT | CL_KERNEL_PROGRAM => {
-            api_info_value!(get_value, intptr_t, clGetKernelInfo);
+            api_info_value!(get_value, isize, clGetKernelInfo);
             Ok(InfoType::Ptr(get_value(kernel, param_name)?))
         }
         CL_KERNEL_FUNCTION_NAME | CL_KERNEL_ATTRIBUTES | _ => {
@@ -388,7 +388,7 @@ pub fn get_kernel_work_group_info(
             api2_info_value!(
                 get_index_value,
                 cl_device_id,
-                size_t,
+                usize,
                 clGetKernelWorkGroupInfo
             );
             Ok(InfoType::Size(get_index_value(kernel, device, param_name)?))
@@ -399,7 +399,7 @@ pub fn get_kernel_work_group_info(
             api2_info_vector!(
                 get_device_vec,
                 cl_device_id,
-                size_t,
+                usize,
                 clGetKernelWorkGroupInfo
             );
             let size = get_device_size(kernel, device, param_name)?;
@@ -445,18 +445,18 @@ pub fn get_kernel_sub_group_info(
     kernel: cl_kernel,
     device: cl_device_id,
     param_name: cl_kernel_sub_group_info,
-    input_value_size: size_t,
+    input_value_size: usize,
     input_value: *const c_void,
 ) -> Result<InfoType, cl_int> {
-    let mut size: size_t = mem::size_of::<size_t>();
+    let mut size: usize = mem::size_of::<usize>();
     match param_name {
         CL_KERNEL_MAX_SUB_GROUP_SIZE_FOR_NDRANGE
         | CL_KERNEL_SUB_GROUP_COUNT_FOR_NDRANGE
         | CL_KERNEL_MAX_NUM_SUB_GROUPS
         | CL_KERNEL_COMPILE_NUM_SUB_GROUPS => {
             // get the value
-            let mut data: size_t = 0;
-            let data_ptr: *mut size_t = &raw mut data;
+            let mut data: usize = 0;
+            let data_ptr: *mut usize = &raw mut data;
             let status = unsafe {
                 cl_call!(clGetKernelSubGroupInfo(
                     kernel,
@@ -492,8 +492,8 @@ pub fn get_kernel_sub_group_info(
             };
             if CL_SUCCESS == status {
                 // Get the information.
-                let count = size / mem::size_of::<size_t>();
-                let mut data: Vec<size_t> = Vec::with_capacity(count);
+                let count = size / mem::size_of::<usize>();
+                let mut data: Vec<usize> = Vec::with_capacity(count);
                 let status = unsafe {
                     data.set_len(count);
                     cl_call!(clGetKernelSubGroupInfo(
@@ -623,12 +623,12 @@ mod tests {
         assert!(0 < value);
 
         let value = get_kernel_info(kernel, CL_KERNEL_CONTEXT).unwrap();
-        let value = intptr_t::from(value);
+        let value = isize::from(value);
         println!("CL_KERNEL_CONTEXT: {}", value);
         assert!(0 < value);
 
         let value = get_kernel_info(kernel, CL_KERNEL_PROGRAM).unwrap();
-        let value = intptr_t::from(value);
+        let value = isize::from(value);
         println!("CL_KERNEL_PROGRAM: {}", value);
         assert!(0 < value);
 
@@ -694,13 +694,13 @@ mod tests {
 
         let value =
             get_kernel_work_group_info(kernel, device_id, CL_KERNEL_WORK_GROUP_SIZE).unwrap();
-        let value = size_t::from(value);
+        let value = usize::from(value);
         println!("CL_KERNEL_WORK_GROUP_SIZE: {}", value);
 
         let value =
             get_kernel_work_group_info(kernel, device_id, CL_KERNEL_COMPILE_WORK_GROUP_SIZE)
                 .unwrap();
-        let value = Vec::<size_t>::from(value);
+        let value = Vec::<usize>::from(value);
         println!("CL_KERNEL_COMPILE_WORK_GROUP_SIZE: {}", value.len());
 
         let value =
@@ -714,7 +714,7 @@ mod tests {
             CL_KERNEL_PREFERRED_WORK_GROUP_SIZE_MULTIPLE,
         )
         .unwrap();
-        let value = size_t::from(value);
+        let value = usize::from(value);
         println!("CL_KERNEL_PREFERRED_WORK_GROUP_SIZE_MULTIPLE: {}", value);
 
         let value =
@@ -724,7 +724,7 @@ mod tests {
 
         match get_kernel_work_group_info(kernel, device_id, CL_KERNEL_GLOBAL_WORK_SIZE) {
             Ok(value) => {
-                let value = Vec::<size_t>::from(value);
+                let value = Vec::<usize>::from(value);
                 println!("CL_KERNEL_GLOBAL_WORK_SIZE: {}", value.len())
             }
             Err(e) => println!(

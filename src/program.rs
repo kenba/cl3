@@ -1,4 +1,4 @@
-// Copyright (c) 2020-2026 Via Technology Ltd.
+// Copyright (c) 2020-2027 Via Technology Ltd.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -35,7 +35,7 @@ use crate::{
     api_info_size, api_info_value, api_info_vector, api2_info_size, api2_info_value,
     api2_info_vector,
 };
-use libc::{c_char, c_uchar, c_void, intptr_t, size_t};
+use core::ffi::{c_char, c_uchar, c_void};
 use std::ffi::CStr;
 use std::mem;
 use std::ptr;
@@ -58,7 +58,7 @@ pub fn create_program_with_source(
     context: cl_context,
     sources: &[&str],
 ) -> Result<cl_program, cl_int> {
-    let lengths: Vec<size_t> = sources.iter().map(|src| src.len()).collect();
+    let lengths: Vec<usize> = sources.iter().map(|src| src.len()).collect();
     let mut status: cl_int = CL_INVALID_VALUE;
     let program: cl_program = unsafe {
         cl_call!(clCreateProgramWithSource(
@@ -97,7 +97,7 @@ pub unsafe fn create_program_with_binary(
     binaries: &[&[u8]],
 ) -> Result<cl_program, cl_int> {
     let binaries_length = binaries.len();
-    let lengths: Vec<size_t> = binaries.iter().map(|bin| bin.len()).collect();
+    let lengths: Vec<usize> = binaries.iter().map(|bin| bin.len()).collect();
     let mut binary_status: Vec<cl_int> = Vec::with_capacity(binaries_length);
     let mut status: cl_int = CL_INVALID_VALUE;
     let program: cl_program = cl_call!(clCreateProgramWithBinary(
@@ -172,7 +172,7 @@ pub fn create_program_with_il(context: cl_context, il: &[u8]) -> Result<cl_progr
         cl_call!(clCreateProgramWithIL(
             context,
             il.as_ptr().cast::<c_void>(),
-            il.len() as size_t,
+            il.len(),
             &raw mut status,
         ))
     };
@@ -409,7 +409,7 @@ pub unsafe fn link_program(
 pub unsafe fn set_program_specialization_constant(
     program: cl_program,
     spec_id: cl_uint,
-    spec_size: size_t,
+    spec_size: usize,
     spec_value: *const c_void,
 ) -> Result<(), cl_int> {
     let status: cl_int = cl_call!(clSetProgramSpecializationConstant(
@@ -481,18 +481,18 @@ pub fn get_program_info(
         }
 
         CL_PROGRAM_CONTEXT => {
-            api_info_value!(get_value, intptr_t, clGetProgramInfo);
+            api_info_value!(get_value, isize, clGetProgramInfo);
             Ok(InfoType::Ptr(get_value(program, param_name)?))
         }
 
         CL_PROGRAM_DEVICES => {
-            api_info_vector!(get_vec, intptr_t, clGetProgramInfo);
+            api_info_vector!(get_vec, isize, clGetProgramInfo);
             let size = get_size(program, param_name)?;
             Ok(InfoType::VecIntPtr(get_vec(program, param_name, size)?))
         }
 
         CL_PROGRAM_BINARY_SIZES => {
-            api_info_vector!(get_vec, size_t, clGetProgramInfo);
+            api_info_vector!(get_vec, usize, clGetProgramInfo);
             let size = get_size(program, param_name)?;
             Ok(InfoType::VecSize(get_vec(program, param_name, size)?))
         }
@@ -501,7 +501,7 @@ pub fn get_program_info(
             // Gets the binaries for all the devices in the context
 
             // get the binary sizes, as the case above
-            api_info_vector!(get_size_vec, size_t, clGetProgramInfo);
+            api_info_vector!(get_size_vec, usize, clGetProgramInfo);
             let size = get_size(program, CL_PROGRAM_BINARY_SIZES as cl_program_info)?;
             let binary_sizes = get_size_vec(program, CL_PROGRAM_BINARY_SIZES as cl_program_info, size)?;
 
@@ -532,7 +532,7 @@ pub fn get_program_info(
         }
 
         CL_PROGRAM_NUM_KERNELS => {
-            api_info_value!(get_value, size_t, clGetProgramInfo);
+            api_info_value!(get_value, usize, clGetProgramInfo);
             Ok(InfoType::Size(get_value(program, param_name)?))
         }
 
@@ -600,12 +600,7 @@ pub fn get_program_build_info(
 
         // CL_VERSION_2_0
         CL_PROGRAM_BUILD_GLOBAL_VARIABLE_TOTAL_SIZE => {
-            api2_info_value!(
-                get_device_value,
-                cl_device_id,
-                size_t,
-                clGetProgramBuildInfo
-            );
+            api2_info_value!(get_device_value, cl_device_id, usize, clGetProgramBuildInfo);
             Ok(InfoType::Size(get_device_value(
                 program, device, param_name,
             )?))
@@ -677,7 +672,7 @@ mod tests {
         assert!(0 < value);
 
         let value = get_program_info(program, CL_PROGRAM_CONTEXT).unwrap();
-        let value = intptr_t::from(value);
+        let value = isize::from(value);
         println!("CL_PROGRAM_CONTEXT: {}", value);
         assert!(0 < value);
 
@@ -687,7 +682,7 @@ mod tests {
         assert!(0 < value);
 
         let value = get_program_info(program, CL_PROGRAM_DEVICES).unwrap();
-        let value = Vec::<intptr_t>::from(value);
+        let value = Vec::<isize>::from(value);
         println!("CL_PROGRAM_DEVICES: {}", value.len());
         assert!(0 < value.len());
 
@@ -725,7 +720,7 @@ mod tests {
             CL_PROGRAM_BUILD_GLOBAL_VARIABLE_TOTAL_SIZE,
         ) {
             Ok(value) => {
-                let value = size_t::from(value);
+                let value = usize::from(value);
                 println!("CL_PROGRAM_BUILD_GLOBAL_VARIABLE_TOTAL_SIZE: {:?}", value)
             }
             Err(e) => println!(
@@ -735,7 +730,7 @@ mod tests {
         }
 
         let value = get_program_info(program, CL_PROGRAM_BINARY_SIZES).unwrap();
-        let value = Vec::<size_t>::from(value);
+        let value = Vec::<usize>::from(value);
         println!("CL_PROGRAM_BINARY_SIZES: {}", value.len());
         println!("CL_PROGRAM_BINARY_SIZES: {:?}", value);
         assert!(0 < value.len());
@@ -748,7 +743,7 @@ mod tests {
         assert!(0 < value.len());
 
         let value = get_program_info(program, CL_PROGRAM_NUM_KERNELS).unwrap();
-        let value = size_t::from(value);
+        let value = usize::from(value);
         println!("CL_PROGRAM_NUM_KERNELS: {}", value);
         assert!(0 < value);
 

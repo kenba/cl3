@@ -1,4 +1,4 @@
-// Copyright (c) 2021-2026 Via Technology Ltd.
+// Copyright (c) 2021-2027 Via Technology Ltd.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -38,7 +38,7 @@ use crate::info_type::InfoType;
 use crate::platform::get_extension_function_address_for_platform;
 use crate::{api_info_size, api_info_value, api_info_vector};
 #[allow(unused_imports)]
-use libc::{c_void, intptr_t, size_t};
+use core::ffi::c_void;
 use std::mem;
 use std::ptr;
 
@@ -429,13 +429,13 @@ pub fn get_gl_context_info_khr(
 ) -> Result<InfoType, cl_int> {
     match param_name {
         CL_CURRENT_DEVICE_FOR_GL_CONTEXT_KHR => {
-            let mut data: intptr_t = 0;
-            let data_ptr: *mut intptr_t = &raw mut data;
+            let mut data: isize = 0;
+            let data_ptr: *mut isize = &raw mut data;
             let status = unsafe {
                 cl_call!(clGetGLContextInfoKHR(
                     properties,
                     param_name,
-                    mem::size_of::<intptr_t>(),
+                    mem::size_of::<isize>(),
                     data_ptr.cast::<c_void>(),
                     ptr::null_mut(),
                 ))
@@ -449,7 +449,7 @@ pub fn get_gl_context_info_khr(
 
         CL_DEVICES_FOR_GL_CONTEXT_KHR => {
             // Get the size
-            let mut size: size_t = 0;
+            let mut size: usize = 0;
             let status = unsafe {
                 cl_call!(clGetGLContextInfoKHR(
                     properties,
@@ -463,8 +463,8 @@ pub fn get_gl_context_info_khr(
                 Err(status)
             } else if 0 < size {
                 // Get the data
-                let count = size / mem::size_of::<intptr_t>();
-                let mut data: Vec<intptr_t> = Vec::with_capacity(count);
+                let count = size / mem::size_of::<isize>();
+                let mut data: Vec<isize> = Vec::with_capacity(count);
                 let status = unsafe {
                     cl_call!(clGetGLContextInfoKHR(
                         properties,
@@ -486,7 +486,7 @@ pub fn get_gl_context_info_khr(
 
         _ => {
             // Get the size
-            let mut size: size_t = 0;
+            let mut size: usize = 0;
             let status = unsafe {
                 cl_call!(clGetGLContextInfoKHR(
                     properties,

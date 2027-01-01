@@ -1,4 +1,4 @@
-// Copyright (c) 2020-2026 Via Technology Ltd. All Rights Reserved.
+// Copyright (c) 2020-2027 Via Technology Ltd. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -45,7 +45,7 @@ pub use opencl_sys::cl_egl::{
 
 use crate::info_type::InfoType;
 use crate::{api_info_size, api_info_value, api_info_vector};
-use libc::{c_void, intptr_t, size_t};
+use core::ffi::c_void;
 use std::fmt;
 use std::mem;
 use std::ptr;
@@ -99,7 +99,7 @@ pub fn get_event_info(event: cl_event, param_name: cl_event_info) -> Result<Info
         }
 
         CL_EVENT_COMMAND_QUEUE | CL_EVENT_CONTEXT => {
-            api_info_value!(get_value, intptr_t, clGetEventInfo);
+            api_info_value!(get_value, isize, clGetEventInfo);
             Ok(InfoType::Ptr(get_value(event, param_name)?))
         }
 

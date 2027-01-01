@@ -1,4 +1,4 @@
-// Copyright (c) 2020-2026 Via Technology Ltd.
+// Copyright (c) 2020-2027 Via Technology Ltd.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -34,7 +34,7 @@ pub use opencl_sys::{
 
 use crate::info_type::InfoType;
 use crate::{api_info_size, api_info_value, api_info_vector};
-use libc::{c_void, intptr_t, size_t};
+use core::ffi::c_void;
 use std::mem;
 use std::ptr;
 
@@ -205,7 +205,7 @@ pub fn get_command_queue_info(
         | CL_QUEUE_DEVICE
         | CL_QUEUE_DEVICE_DEFAULT // CL_VERSION_2_1
         => {
-            api_info_value!(get_value, intptr_t, clGetCommandQueueInfo);
+            api_info_value!(get_value, isize, clGetCommandQueueInfo);
             Ok(InfoType::Ptr(get_value(command_queue, param_name)?))
         }
 
@@ -236,7 +236,7 @@ pub fn get_command_queue_info(
 /// or the error code from the `OpenCL` C API function.
 pub fn get_device(command_queue: cl_command_queue) -> Result<cl_device_id, cl_int> {
     let value = get_command_queue_info(command_queue, CL_QUEUE_DEVICE)?;
-    Ok(intptr_t::from(value) as cl_device_id)
+    Ok(isize::from(value) as cl_device_id)
 }
 
 /// Get the platform id for a command queue.
@@ -289,8 +289,8 @@ pub unsafe fn enqueue_read_buffer(
     command_queue: cl_command_queue,
     buffer: cl_mem,
     blocking_read: cl_bool,
-    offset: size_t,
-    size: size_t,
+    offset: usize,
+    size: usize,
     ptr: *mut c_void,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
@@ -319,13 +319,13 @@ pub unsafe fn enqueue_read_buffer_rect(
     command_queue: cl_command_queue,
     buffer: cl_mem,
     blocking_read: cl_bool,
-    buffer_origin: *const size_t,
-    host_origin: *const size_t,
-    region: *const size_t,
-    buffer_row_pitch: size_t,
-    buffer_slice_pitch: size_t,
-    host_row_pitch: size_t,
-    host_slice_pitch: size_t,
+    buffer_origin: *const usize,
+    host_origin: *const usize,
+    region: *const usize,
+    buffer_row_pitch: usize,
+    buffer_slice_pitch: usize,
+    host_row_pitch: usize,
+    host_slice_pitch: usize,
     ptr: *mut c_void,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
@@ -359,8 +359,8 @@ pub unsafe fn enqueue_write_buffer(
     command_queue: cl_command_queue,
     buffer: cl_mem,
     blocking_write: cl_bool,
-    offset: size_t,
-    size: size_t,
+    offset: usize,
+    size: usize,
     ptr: *const c_void,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
@@ -389,13 +389,13 @@ pub unsafe fn enqueue_write_buffer_rect(
     command_queue: cl_command_queue,
     buffer: cl_mem,
     blocking_write: cl_bool,
-    buffer_origin: *const size_t,
-    host_origin: *const size_t,
-    region: *const size_t,
-    buffer_row_pitch: size_t,
-    buffer_slice_pitch: size_t,
-    host_row_pitch: size_t,
-    host_slice_pitch: size_t,
+    buffer_origin: *const usize,
+    host_origin: *const usize,
+    region: *const usize,
+    buffer_row_pitch: usize,
+    buffer_slice_pitch: usize,
+    host_row_pitch: usize,
+    host_slice_pitch: usize,
     ptr: *const c_void,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
@@ -430,9 +430,9 @@ pub unsafe fn enqueue_fill_buffer(
     command_queue: cl_command_queue,
     buffer: cl_mem,
     pattern: *const c_void,
-    pattern_size: size_t,
-    offset: size_t,
-    size: size_t,
+    pattern_size: usize,
+    offset: usize,
+    size: usize,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
@@ -460,9 +460,9 @@ pub unsafe fn enqueue_copy_buffer(
     command_queue: cl_command_queue,
     src_buffer: cl_mem,
     dst_buffer: cl_mem,
-    src_offset: size_t,
-    dst_offset: size_t,
-    size: size_t,
+    src_offset: usize,
+    dst_offset: usize,
+    size: usize,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
@@ -490,13 +490,13 @@ pub unsafe fn enqueue_copy_buffer_rect(
     command_queue: cl_command_queue,
     src_buffer: cl_mem,
     dst_buffer: cl_mem,
-    src_origin: *const size_t,
-    dst_origin: *const size_t,
-    region: *const size_t,
-    src_row_pitch: size_t,
-    src_slice_pitch: size_t,
-    dst_row_pitch: size_t,
-    dst_slice_pitch: size_t,
+    src_origin: *const usize,
+    dst_origin: *const usize,
+    region: *const usize,
+    src_row_pitch: usize,
+    src_slice_pitch: usize,
+    dst_row_pitch: usize,
+    dst_slice_pitch: usize,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
@@ -528,10 +528,10 @@ pub unsafe fn enqueue_read_image(
     command_queue: cl_command_queue,
     image: cl_mem,
     blocking_read: cl_bool,
-    origin: *const size_t,
-    region: *const size_t,
-    row_pitch: size_t,
-    slice_pitch: size_t,
+    origin: *const usize,
+    region: *const usize,
+    row_pitch: usize,
+    slice_pitch: usize,
     ptr: *mut c_void,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
@@ -562,10 +562,10 @@ pub unsafe fn enqueue_write_image(
     command_queue: cl_command_queue,
     image: cl_mem,
     blocking_write: cl_bool,
-    origin: *const size_t,
-    region: *const size_t,
-    row_pitch: size_t,
-    slice_pitch: size_t,
+    origin: *const usize,
+    region: *const usize,
+    row_pitch: usize,
+    slice_pitch: usize,
     ptr: *mut c_void,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
@@ -597,8 +597,8 @@ pub unsafe fn enqueue_fill_image(
     command_queue: cl_command_queue,
     image: cl_mem,
     fill_color: *const c_void,
-    origin: *const size_t,
-    region: *const size_t,
+    origin: *const usize,
+    region: *const usize,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
@@ -625,9 +625,9 @@ pub unsafe fn enqueue_copy_image(
     command_queue: cl_command_queue,
     src_image: cl_mem,
     dst_image: cl_mem,
-    src_origin: *const size_t,
-    dst_origin: *const size_t,
-    region: *const size_t,
+    src_origin: *const usize,
+    dst_origin: *const usize,
+    region: *const usize,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
@@ -655,9 +655,9 @@ pub unsafe fn enqueue_copy_image_to_buffer(
     command_queue: cl_command_queue,
     src_image: cl_mem,
     dst_buffer: cl_mem,
-    src_origin: *const size_t,
-    region: *const size_t,
-    dst_offset: size_t,
+    src_origin: *const usize,
+    region: *const usize,
+    dst_offset: usize,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
@@ -685,9 +685,9 @@ pub unsafe fn enqueue_copy_buffer_to_image(
     command_queue: cl_command_queue,
     src_buffer: cl_mem,
     dst_image: cl_mem,
-    src_offset: size_t,
-    dst_origin: *const size_t,
-    region: *const size_t,
+    src_offset: usize,
+    dst_origin: *const usize,
+    region: *const usize,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
@@ -718,8 +718,8 @@ pub unsafe fn enqueue_map_buffer(
     buffer: cl_mem,
     blocking_map: cl_bool,
     map_flags: cl_map_flags,
-    offset: size_t,
-    size: size_t,
+    offset: usize,
+    size: usize,
     buffer_ptr: &mut cl_mem,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
@@ -753,10 +753,10 @@ pub unsafe fn enqueue_map_image(
     image: cl_mem,
     blocking_map: cl_bool,
     map_flags: cl_map_flags,
-    origin: *const size_t,
-    region: *const size_t,
-    image_row_pitch: *mut size_t,
-    image_slice_pitch: *mut size_t,
+    origin: *const usize,
+    region: *const usize,
+    image_row_pitch: *mut usize,
+    image_slice_pitch: *mut usize,
     image_ptr: &mut cl_mem,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
@@ -840,9 +840,9 @@ pub unsafe fn enqueue_nd_range_kernel(
     command_queue: cl_command_queue,
     kernel: cl_kernel,
     work_dim: cl_uint,
-    global_work_offset: *const size_t,
-    global_work_dims: *const size_t,
-    local_work_dims: *const size_t,
+    global_work_offset: *const usize,
+    global_work_dims: *const usize,
+    local_work_dims: *const usize,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
@@ -905,7 +905,7 @@ pub unsafe fn enqueue_native_kernel(
     command_queue: cl_command_queue,
     user_func: Option<unsafe extern "C" fn(*mut c_void)>,
     args: *mut c_void,
-    cb_args: size_t,
+    cb_args: usize,
     num_mem_objects: cl_uint,
     mem_list: *const cl_mem,
     args_mem_loc: *const *const c_void,
@@ -1017,7 +1017,7 @@ pub unsafe fn enqueue_svm_mem_cpy(
     blocking_copy: cl_bool,
     dst_ptr: *mut c_void,
     src_ptr: *const c_void,
-    size: size_t,
+    size: usize,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
@@ -1045,8 +1045,8 @@ pub unsafe fn enqueue_svm_mem_fill(
     command_queue: cl_command_queue,
     svm_ptr: *mut c_void,
     pattern: *const c_void,
-    pattern_size: size_t,
-    size: size_t,
+    pattern_size: usize,
+    size: usize,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
@@ -1075,7 +1075,7 @@ pub unsafe fn enqueue_svm_map(
     blocking_map: cl_bool,
     flags: cl_map_flags,
     svm_ptr: *mut c_void,
-    size: size_t,
+    size: usize,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
@@ -1126,7 +1126,7 @@ pub unsafe fn enqueue_svm_migrate_mem(
     command_queue: cl_command_queue,
     num_svm_pointers: cl_uint,
     svm_pointers: *const *const c_void,
-    sizes: *const size_t,
+    sizes: *const usize,
     flags: cl_mem_migration_flags,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
@@ -1182,12 +1182,12 @@ mod tests {
         };
 
         let value = get_command_queue_info(queue, CL_QUEUE_CONTEXT).unwrap();
-        let value = intptr_t::from(value);
+        let value = isize::from(value);
         println!("CL_QUEUE_CONTEXT: {:X}", value);
         assert_eq!(context, value as cl_context);
 
         let value = get_command_queue_info(queue, CL_QUEUE_DEVICE).unwrap();
-        let value = intptr_t::from(value);
+        let value = isize::from(value);
         println!("CL_QUEUE_DEVICE: {:X}", value);
         assert_eq!(device_id, value as cl_device_id);
 
@@ -1212,7 +1212,7 @@ mod tests {
         // CL_VERSION_2_1 value
         match get_command_queue_info(queue, CL_QUEUE_DEVICE_DEFAULT) {
             Ok(value) => {
-                let value = intptr_t::from(value);
+                let value = isize::from(value);
                 println!("CL_QUEUE_DEVICE_DEFAULT: {:X}", value);
             }
             Err(e) => println!("OpenCL error, CL_QUEUE_DEVICE_DEFAULT: {}", error_text(e)),

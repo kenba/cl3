@@ -1,4 +1,4 @@
-// Copyright (c) 2020-2022 Via Technology Ltd.
+// Copyright (c) 2020-2027 Via Technology Ltd.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -34,7 +34,7 @@ use cl3::memory::{CL_MEM_READ_ONLY, CL_MEM_WRITE_ONLY, create_buffer, release_me
 use cl3::platform::{CL_PLATFORM_NAME, get_platform_ids, get_platform_info};
 use cl3::program::{build_program, create_program_with_source, release_program};
 use cl3::types::{CL_BLOCKING, CL_NON_BLOCKING, cl_event, cl_float, cl_mem};
-use libc::{c_void, size_t};
+use core::ffi::c_void;
 use std::ffi::CString;
 use std::mem;
 use std::ptr;
@@ -206,7 +206,7 @@ fn test_opencl_1_2_example() {
     }
 
     // Enqueue the `OpenCL` kernel for execution
-    let global_work_sizes: [size_t; 1] = [ARRAY_SIZE];
+    let global_work_sizes: [usize; 1] = [ARRAY_SIZE];
     let kernel_event = unsafe {
         enqueue_nd_range_kernel(
             queue,

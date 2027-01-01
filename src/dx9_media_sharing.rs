@@ -1,4 +1,4 @@
-// Copyright (c) 2021-2026 Via Technology Ltd.
+// Copyright (c) 2021-2027 Via Technology Ltd.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -28,7 +28,7 @@ pub use opencl_sys::{
 use crate::cl_call_ext;
 use crate::platform::get_extension_function_address_for_platform;
 #[allow(unused_imports)]
-use libc::c_void;
+use core::ffi::c_void;
 #[allow(unused_imports)]
 use std::ptr;
 

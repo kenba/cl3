@@ -1,4 +1,4 @@
-// Copyright (c) 2020-2026 Via Technology Ltd.
+// Copyright (c) 2020-2027 Via Technology Ltd.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -27,7 +27,7 @@ pub use opencl_sys::{
 
 use crate::info_type::InfoType;
 use crate::{api_info_size, api_info_value, api_info_vector};
-use libc::{c_char, c_void, intptr_t, size_t};
+use core::ffi::{c_char, c_void};
 use std::mem;
 use std::ptr;
 
@@ -48,7 +48,7 @@ use std::ptr;
 pub fn create_context(
     devices: &[cl_device_id],
     properties: *const cl_context_properties,
-    pfn_notify: Option<unsafe extern "C" fn(*const c_char, *const c_void, size_t, *mut c_void)>,
+    pfn_notify: Option<unsafe extern "C" fn(*const c_char, *const c_void, usize, *mut c_void)>,
     user_data: *mut c_void,
 ) -> Result<cl_context, cl_int> {
     let mut status: cl_int = CL_INVALID_VALUE;
@@ -85,7 +85,7 @@ pub fn create_context(
 pub fn create_context_from_type(
     device_type: cl_device_type,
     properties: *const cl_context_properties,
-    pfn_notify: Option<unsafe extern "C" fn(*const c_char, *const c_void, size_t, *mut c_void)>,
+    pfn_notify: Option<unsafe extern "C" fn(*const c_char, *const c_void, usize, *mut c_void)>,
     user_data: *mut c_void,
 ) -> Result<cl_context, cl_int> {
     let mut status: cl_int = CL_INVALID_VALUE;
@@ -179,7 +179,7 @@ pub fn get_context_info(
         }
 
         CL_CONTEXT_DEVICES | CL_CONTEXT_PROPERTIES => {
-            api_info_vector!(get_vec, intptr_t, clGetContextInfo);
+            api_info_vector!(get_vec, isize, clGetContextInfo);
             let size = get_size(context, param_name)?;
             Ok(InfoType::VecIntPtr(get_vec(context, param_name, size)?))
         }
@@ -196,7 +196,7 @@ pub fn get_context_info(
 /// returns a Result containing a `Vec` device ids
 /// or the error code from the `OpenCL` C API function.
 pub fn get_devices(context: cl_context) -> Result<Vec<cl_device_id>, cl_int> {
-    let dev_ptrs: Vec<intptr_t> = get_context_info(context, CL_CONTEXT_DEVICES)?.into();
+    let dev_ptrs: Vec<isize> = get_context_info(context, CL_CONTEXT_DEVICES)?.into();
     let devices = dev_ptrs
         .iter()
         .map(|ptr| *ptr as cl_device_id)
@@ -269,13 +269,13 @@ mod tests {
         assert!(0 < value);
 
         let value = get_context_info(context, CL_CONTEXT_DEVICES).unwrap();
-        let value = Vec::<intptr_t>::from(value);
+        let value = Vec::<isize>::from(value);
         println!("CL_CONTEXT_DEVICES: {}", value.len());
         println!("CL_CONTEXT_DEVICES: {:?}", value);
         assert!(0 < value.len());
 
         let value = get_context_info(context, CL_CONTEXT_PROPERTIES).unwrap();
-        let value = Vec::<intptr_t>::from(value);
+        let value = Vec::<isize>::from(value);
         println!("CL_CONTEXT_PROPERTIES: {}", value.len());
         println!("CL_CONTEXT_PROPERTIES: {:?}", value);
         // assert!(0 < value.len());

@@ -1,4 +1,4 @@
-// Copyright (c) 2020-2026 Via Technology Ltd. All Rights Reserved.
+// Copyright (c) 2020-2027 Via Technology Ltd. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -46,7 +46,7 @@ pub use opencl_sys::{
 
 use crate::info_type::InfoType;
 use crate::{api_info_size, api_info_value, api_info_vector};
-use libc::{c_void, intptr_t, size_t};
+use core::ffi::c_void;
 use std::mem;
 use std::ptr;
 
@@ -71,7 +71,7 @@ use std::ptr;
 pub unsafe fn create_buffer(
     context: cl_context,
     flags: cl_mem_flags,
-    size: size_t,
+    size: usize,
     host_ptr: *mut c_void,
 ) -> Result<cl_mem, cl_int> {
     let mut status: cl_int = CL_INVALID_VALUE;
@@ -241,7 +241,7 @@ pub unsafe fn create_buffer_with_properties(
     context: cl_context,
     properties: *const cl_mem_properties,
     flags: cl_mem_flags,
-    size: size_t,
+    size: usize,
     host_ptr: *mut c_void,
 ) -> Result<cl_mem, cl_int> {
     let mut status: cl_int = CL_INVALID_VALUE;
@@ -446,12 +446,12 @@ pub fn get_mem_object_info(memobj: cl_mem, param_name: cl_mem_info) -> Result<In
         }
 
         CL_MEM_SIZE | CL_MEM_OFFSET => {
-            api_info_value!(get_value, size_t, clGetMemObjectInfo);
+            api_info_value!(get_value, usize, clGetMemObjectInfo);
             Ok(InfoType::Size(get_value(memobj, param_name)?))
         }
 
         CL_MEM_HOST_PTR | CL_MEM_CONTEXT | CL_MEM_ASSOCIATED_MEMOBJECT => {
-            api_info_value!(get_value, intptr_t, clGetMemObjectInfo);
+            api_info_value!(get_value, isize, clGetMemObjectInfo);
             Ok(InfoType::Ptr(get_value(memobj, param_name)?))
         }
 
@@ -501,12 +501,12 @@ pub fn get_image_info(image: cl_mem, param_name: cl_image_info) -> Result<InfoTy
         | CL_IMAGE_HEIGHT
         | CL_IMAGE_DEPTH
         | CL_IMAGE_ARRAY_SIZE => {
-            api_info_value!(get_value, size_t, clGetImageInfo);
+            api_info_value!(get_value, usize, clGetImageInfo);
             Ok(InfoType::Size(get_value(image, param_name)?))
         }
 
         CL_IMAGE_BUFFER => {
-            api_info_value!(get_value, intptr_t, clGetImageInfo);
+            api_info_value!(get_value, isize, clGetImageInfo);
             Ok(InfoType::Ptr(get_value(image, param_name)?))
         }
 
@@ -549,7 +549,7 @@ pub fn get_pipe_info(pipe: cl_mem, param_name: cl_pipe_info) -> Result<InfoType,
         // CL_VERSION_3_0
         CL_PIPE_PROPERTIES => {
             api_info_size!(get_size, clGetPipeInfo);
-            api_info_vector!(get_vec, intptr_t, clGetPipeInfo);
+            api_info_vector!(get_vec, isize, clGetPipeInfo);
             let size = get_size(pipe, param_name)?;
             Ok(InfoType::VecIntPtr(get_vec(pipe, param_name, size)?))
         }
@@ -612,7 +612,7 @@ pub unsafe fn set_mem_object_destructor_callback(
 pub unsafe fn svm_alloc(
     context: cl_context,
     flags: cl_svm_mem_flags,
-    size: size_t,
+    size: usize,
     alignment: cl_uint,
 ) -> Result<*mut c_void, cl_int> {
     let ptr = cl_call!(clSVMAlloc(context, flags, size, alignment));

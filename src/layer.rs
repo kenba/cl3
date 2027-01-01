@@ -1,4 +1,4 @@
-// Copyright (c) 2023-2025 Via Technology Ltd.
+// Copyright (c) 2023-2027 Via Technology Ltd.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -20,14 +20,14 @@ pub use opencl_sys::cl_layer::*;
 pub use opencl_sys::*;
 
 #[allow(unused_imports)]
-use libc::{c_void, size_t};
+use core::ffi::c_void;
 #[allow(unused_imports)]
 use std::ptr;
 
 /// Query information about the `OpenCL` layer.
 /// Calls `clGetLayerInfo`.
 pub fn get_layer_data(param_name: cl_layer_info) -> Result<Vec<u8>, cl_int> {
-    let mut size: size_t = 0;
+    let mut size: usize = 0;
     let status = unsafe {
         cl_call!(cl_layer::clGetLayerInfo(
             param_name,

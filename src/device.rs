@@ -1,4 +1,4 @@
-// Copyright (c) 2020-2026 Via Technology Ltd.
+// Copyright (c) 2020-2027 Via Technology Ltd.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -114,7 +114,7 @@ pub use opencl_sys::{
 
 use crate::info_type::InfoType;
 use crate::{api_info_size, api_info_value, api_info_vector};
-use libc::{c_void, intptr_t, size_t};
+use core::ffi::c_void;
 use std::mem;
 use std::ptr;
 
@@ -161,7 +161,7 @@ pub fn get_device_ids(
         Err(status)
     } else if 0 < count {
         // Get the device ids.
-        let len = count as size_t;
+        let len = count as usize;
         let mut ids: Vec<cl_device_id> = Vec::with_capacity(len);
         unsafe {
             status = cl_call!(clGetDeviceIDs(
@@ -390,12 +390,12 @@ pub fn get_device_info(
         | CL_DEVICE_MAX_WORK_GROUP_SIZE_AMD // cl_amd_device_attribute_query
         | CL_DEVICE_PREFERRED_CONSTANT_BUFFER_SIZE_AMD // cl_amd_device_attribute_query
         => {
-            api_info_value!(get_value, size_t, clGetDeviceInfo);
+            api_info_value!(get_value, usize, clGetDeviceInfo);
             Ok(InfoType::Size(get_value(device, param_name)?))
         }
 
         CL_DEVICE_PLATFORM | CL_DEVICE_PARENT_DEVICE => {
-            api_info_value!(get_value, intptr_t, clGetDeviceInfo);
+            api_info_value!(get_value, isize, clGetDeviceInfo);
             Ok(InfoType::Ptr(get_value(device, param_name)?))
         }
 
@@ -416,7 +416,7 @@ pub fn get_device_info(
         }
 
         CL_DEVICE_MAX_WORK_ITEM_SIZES => {
-            api_info_vector!(get_vec, size_t, clGetDeviceInfo);
+            api_info_vector!(get_vec, usize, clGetDeviceInfo);
             let size = get_size(device, param_name)?;
             Ok(InfoType::VecSize(get_vec(device, param_name, size)?))
         }
@@ -424,7 +424,7 @@ pub fn get_device_info(
         CL_DEVICE_PARTITION_PROPERTIES
         | CL_DEVICE_PARTITION_TYPE
         | CL_DEVICE_QUEUE_ON_DEVICE_PROPERTIES => {
-            api_info_vector!(get_vec, intptr_t, clGetDeviceInfo);
+            api_info_vector!(get_vec, isize, clGetDeviceInfo);
             let size = get_size(device, param_name)?;
             Ok(InfoType::VecIntPtr(get_vec(device, param_name, size)?))
         }
@@ -507,7 +507,7 @@ pub fn get_device_info(
 /// or the error code from the `OpenCL` C API function.
 pub fn get_platform_id(device: cl_device_id) -> Result<cl_platform_id, cl_int> {
     let value = get_device_info(device, CL_DEVICE_PLATFORM)?;
-    Ok(intptr_t::from(value) as cl_platform_id)
+    Ok(isize::from(value) as cl_platform_id)
 }
 
 /// Convert a u8 slice (e.g. from `get_device_info`) into a `cl_amd_device_topology structure`.
@@ -616,9 +616,9 @@ pub fn create_sub_devices(
     let num_devices: cl_uint = count_sub_devices(in_device, properties)?;
 
     // partition in_device
-    let mut ids: Vec<cl_device_id> = Vec::with_capacity(num_devices as size_t);
+    let mut ids: Vec<cl_device_id> = Vec::with_capacity(num_devices as usize);
     let status: cl_int = unsafe {
-        ids.set_len(num_devices as size_t);
+        ids.set_len(num_devices as usize);
         cl_call!(clCreateSubDevices(
             in_device,
             properties.as_ptr(),
@@ -882,12 +882,12 @@ mod tests {
         assert!(0 < value);
 
         let value = get_device_info(device_id, CL_DEVICE_MAX_WORK_GROUP_SIZE).unwrap();
-        let value: size_t = From::from(value);
+        let value: usize = From::from(value);
         println!("CL_DEVICE_MAX_WORK_GROUP_SIZE: {}", value);
         assert!(0 < value);
 
         let value = get_device_info(device_id, CL_DEVICE_MAX_WORK_ITEM_SIZES).unwrap();
-        let value = Vec::<size_t>::from(value);
+        let value = Vec::<usize>::from(value);
         println!("CL_DEVICE_MAX_WORK_ITEM_SIZES len: {:?}", value.len());
         println!("CL_DEVICE_MAX_WORK_ITEM_SIZES: {:?}", value);
         assert!(0 < value.len());
@@ -947,27 +947,27 @@ mod tests {
         assert!(0 < value);
 
         let value = get_device_info(device_id, CL_DEVICE_IMAGE2D_MAX_WIDTH).unwrap();
-        let value = size_t::from(value);
+        let value = usize::from(value);
         println!("CL_DEVICE_IMAGE2D_MAX_WIDTH: {}", value);
         assert!(0 < value);
 
         let value = get_device_info(device_id, CL_DEVICE_IMAGE2D_MAX_HEIGHT).unwrap();
-        let value = size_t::from(value);
+        let value = usize::from(value);
         println!("CL_DEVICE_IMAGE2D_MAX_HEIGHT: {}", value);
         assert!(0 < value);
 
         let value = get_device_info(device_id, CL_DEVICE_IMAGE3D_MAX_WIDTH).unwrap();
-        let value = size_t::from(value);
+        let value = usize::from(value);
         println!("CL_DEVICE_IMAGE3D_MAX_WIDTH: {}", value);
         assert!(0 < value);
 
         let value = get_device_info(device_id, CL_DEVICE_IMAGE3D_MAX_HEIGHT).unwrap();
-        let value = size_t::from(value);
+        let value = usize::from(value);
         println!("CL_DEVICE_IMAGE3D_MAX_HEIGHT: {}", value);
         assert!(0 < value);
 
         let value = get_device_info(device_id, CL_DEVICE_IMAGE3D_MAX_DEPTH).unwrap();
-        let value = size_t::from(value);
+        let value = usize::from(value);
         println!("CL_DEVICE_IMAGE3D_MAX_DEPTH: {}", value);
         assert!(0 < value);
 
@@ -977,7 +977,7 @@ mod tests {
         assert!(0 < value);
 
         let value = get_device_info(device_id, CL_DEVICE_MAX_PARAMETER_SIZE).unwrap();
-        let value = size_t::from(value);
+        let value = usize::from(value);
         println!("CL_DEVICE_MAX_PARAMETER_SIZE: {}", value);
         assert!(0 < value);
 
@@ -1046,7 +1046,7 @@ mod tests {
         println!("CL_DEVICE_ERROR_CORRECTION_SUPPORT: {}", value);
 
         let value = get_device_info(device_id, CL_DEVICE_PROFILING_TIMER_RESOLUTION).unwrap();
-        let value = size_t::from(value);
+        let value = usize::from(value);
         println!("CL_DEVICE_PROFILING_TIMER_RESOLUTION: {}", value);
         assert!(0 < value);
 
@@ -1103,7 +1103,7 @@ mod tests {
         assert!(!value.is_empty());
 
         let value = get_device_info(device_id, CL_DEVICE_PLATFORM).unwrap();
-        let value = intptr_t::from(value);
+        let value = isize::from(value);
         println!("CL_DEVICE_PLATFORM: {}", value);
         assert!(0 < value);
 
@@ -1178,17 +1178,17 @@ mod tests {
         println!("CL_DEVICE_BUILT_IN_KERNELS: {}", value);
 
         let value = get_device_info(device_id, CL_DEVICE_IMAGE_MAX_BUFFER_SIZE).unwrap();
-        let value = size_t::from(value);
+        let value = usize::from(value);
         println!("CL_DEVICE_IMAGE_MAX_BUFFER_SIZE: {}", value);
         assert!(0 < value);
 
         let value = get_device_info(device_id, CL_DEVICE_IMAGE_MAX_ARRAY_SIZE).unwrap();
-        let value = size_t::from(value);
+        let value = usize::from(value);
         println!("CL_DEVICE_IMAGE_MAX_ARRAY_SIZE: {}", value);
         assert!(0 < value);
 
         let value = get_device_info(device_id, CL_DEVICE_PARENT_DEVICE).unwrap();
-        let value = intptr_t::from(value);
+        let value = isize::from(value);
         println!("CL_DEVICE_PARENT_DEVICE: {}", value);
         assert!(0 == value);
 
@@ -1197,7 +1197,7 @@ mod tests {
         println!("CL_DEVICE_PARTITION_MAX_SUB_DEVICES: {}", value);
 
         let value = get_device_info(device_id, CL_DEVICE_PARTITION_PROPERTIES).unwrap();
-        let value = Vec::<intptr_t>::from(value);
+        let value = Vec::<isize>::from(value);
         println!("CL_DEVICE_PARTITION_PROPERTIES: {}", value.len());
         println!("CL_DEVICE_PARTITION_PROPERTIES: {:?}", value);
         assert!(0 < value.len());
@@ -1209,7 +1209,7 @@ mod tests {
         assert!(0 < value.len());
 
         let value = get_device_info(device_id, CL_DEVICE_PARTITION_TYPE).unwrap();
-        let value = Vec::<intptr_t>::from(value);
+        let value = Vec::<isize>::from(value);
         println!("CL_DEVICE_PARTITION_TYPE: {}", value.len());
         println!("CL_DEVICE_PARTITION_TYPE: {:?}", value);
 
@@ -1223,7 +1223,7 @@ mod tests {
         println!("CL_DEVICE_PREFERRED_INTEROP_USER_SYNC: {}", value);
 
         let value = get_device_info(device_id, CL_DEVICE_PRINTF_BUFFER_SIZE).unwrap();
-        let value = size_t::from(value);
+        let value = usize::from(value);
         println!("CL_DEVICE_PRINTF_BUFFER_SIZE: {}", value);
         assert!(0 < value);
 
@@ -1367,7 +1367,7 @@ mod tests {
 
         match get_device_info(device_id, CL_DEVICE_PROFILING_TIMER_OFFSET_AMD) {
             Ok(value) => {
-                let value = size_t::from(value);
+                let value = usize::from(value);
                 println!("CL_DEVICE_PROFILING_TIMER_OFFSET_AMD: {}", value)
             }
             Err(e) => println!(
@@ -1399,7 +1399,7 @@ mod tests {
 
         match get_device_info(device_id, CL_DEVICE_GLOBAL_FREE_MEMORY_AMD) {
             Ok(value) => {
-                let value = size_t::from(value);
+                let value = usize::from(value);
                 println!("CL_DEVICE_GLOBAL_FREE_MEMORY_AMD: {}", value)
             }
             Err(e) => println!(
@@ -1544,7 +1544,7 @@ mod tests {
 
         match get_device_info(device_id, CL_DEVICE_PREFERRED_WORK_GROUP_SIZE_AMD) {
             Ok(value) => {
-                let value = size_t::from(value);
+                let value = usize::from(value);
                 println!("CL_DEVICE_PREFERRED_WORK_GROUP_SIZE_AMD: {}", value)
             }
             Err(e) => println!(
@@ -1555,7 +1555,7 @@ mod tests {
 
         match get_device_info(device_id, CL_DEVICE_MAX_WORK_GROUP_SIZE_AMD) {
             Ok(value) => {
-                let value = size_t::from(value);
+                let value = usize::from(value);
                 println!("CL_DEVICE_MAX_WORK_GROUP_SIZE_AMD: {}", value)
             }
             Err(e) => println!(
@@ -1566,7 +1566,7 @@ mod tests {
 
         match get_device_info(device_id, CL_DEVICE_PREFERRED_CONSTANT_BUFFER_SIZE_AMD) {
             Ok(value) => {
-                let value = size_t::from(value);
+                let value = usize::from(value);
                 println!("CL_DEVICE_PREFERRED_CONSTANT_BUFFER_SIZE_AMD: {}", value)
             }
             Err(e) => println!(
@@ -1770,24 +1770,24 @@ mod tests {
             assert!(0 < value);
 
             let value = get_device_info(device_id, CL_DEVICE_MAX_GLOBAL_VARIABLE_SIZE).unwrap();
-            let value = size_t::from(value);
+            let value = usize::from(value);
             println!("CL_DEVICE_MAX_GLOBAL_VARIABLE_SIZE: {}", value);
             assert!(0 < value);
 
             let value = get_device_info(device_id, CL_DEVICE_QUEUE_ON_DEVICE_PROPERTIES).unwrap();
-            let value = Vec::<intptr_t>::from(value);
+            let value = Vec::<isize>::from(value);
             println!("CL_DEVICE_QUEUE_ON_DEVICE_PROPERTIES: {}", value.len());
             println!("CL_DEVICE_QUEUE_ON_DEVICE_PROPERTIES: {:?}", value);
             assert!(0 < value.len());
 
             let value =
                 get_device_info(device_id, CL_DEVICE_QUEUE_ON_DEVICE_PREFERRED_SIZE).unwrap();
-            let value = size_t::from(value);
+            let value = usize::from(value);
             println!("CL_DEVICE_QUEUE_ON_DEVICE_PREFERRED_SIZE: {}", value);
             assert!(0 < value);
 
             let value = get_device_info(device_id, CL_DEVICE_QUEUE_ON_DEVICE_MAX_SIZE).unwrap();
-            let value = size_t::from(value);
+            let value = usize::from(value);
             println!("CL_DEVICE_QUEUE_ON_DEVICE_MAX_SIZE: {}", value);
             assert!(0 < value);
 
@@ -1808,7 +1808,7 @@ mod tests {
 
             let value =
                 get_device_info(device_id, CL_DEVICE_GLOBAL_VARIABLE_PREFERRED_TOTAL_SIZE).unwrap();
-            let value = size_t::from(value);
+            let value = usize::from(value);
             println!("CL_DEVICE_GLOBAL_VARIABLE_PREFERRED_TOTAL_SIZE: {}", value);
             assert!(0 < value);
 
@@ -1959,7 +1959,7 @@ mod tests {
 
             let value =
                 get_device_info(device_id, CL_DEVICE_PREFERRED_WORK_GROUP_SIZE_MULTIPLE).unwrap();
-            let value = size_t::from(value);
+            let value = usize::from(value);
             println!("CL_DEVICE_PREFERRED_WORK_GROUP_SIZE_MULTIPLE: {}", value);
             assert!(0 < value);
 

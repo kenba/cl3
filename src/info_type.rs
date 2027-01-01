@@ -1,4 +1,4 @@
-// Copyright (c) 2020-2026 Via Technology Ltd.
+// Copyright (c) 2020-2027 Via Technology Ltd.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -12,7 +12,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use libc::{intptr_t, size_t};
 use opencl_sys::{
     CL_INVALID_DEVICE, CL_LUID_SIZE_KHR, CL_UUID_SIZE_KHR, CL_VERSION_MINOR_BITS,
     CL_VERSION_PATCH_BITS, cl_image_format, cl_int, cl_name_version, cl_uchar, cl_uint, cl_ulong,
@@ -383,12 +382,12 @@ impl InfoType {
     }
 
     #[must_use]
-    pub fn to_size(self) -> size_t {
+    pub fn to_size(self) -> usize {
         usize::from(self)
     }
 
     #[must_use]
-    pub fn to_ptr(self) -> intptr_t {
+    pub fn to_ptr(self) -> isize {
         isize::from(self)
     }
 
@@ -413,12 +412,12 @@ impl InfoType {
     }
 
     #[must_use]
-    pub fn to_vec_size(self) -> Vec<size_t> {
+    pub fn to_vec_size(self) -> Vec<usize> {
         Vec::<usize>::from(self)
     }
 
     #[must_use]
-    pub fn to_vec_intptr(self) -> Vec<intptr_t> {
+    pub fn to_vec_intptr(self) -> Vec<isize> {
         Vec::<isize>::from(self)
     }
 

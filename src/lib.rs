@@ -1,4 +1,4 @@
-// Copyright (c) 2020-2026 Via Technology Ltd.
+// Copyright (c) 2020-2027 Via Technology Ltd.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -28,7 +28,7 @@
 //! It is the foundation of the [opencl3](https://crates.io/crates/opencl3) crate
 //! which provides a simpler, object based model of the
 //! [OpenCL](https://registry.khronos.org/OpenCL/specs/unified/html/OpenCL_API.html) API.
-//! 
+//!
 //! `OpenCL` also has extensions that enable other features such as `OpenGL` and `Direct X`
 //! interoperability, see [OpenCL Registry](https://registry.khronos.org/OpenCL/).
 //!

@@ -1,4 +1,4 @@
-// Copyright (c) 2020-2024 Via Technology Ltd. All Rights Reserved.
+// Copyright (c) 2020-2027 Via Technology Ltd. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -17,9 +17,9 @@
 #[macro_export]
 macro_rules! api_info_size {
     ($func:ident, $api:ident) => {
-        fn $func(object: *mut c_void, param_name: cl_uint) -> Result<size_t, cl_int> {
+        fn $func(object: *mut c_void, param_name: cl_uint) -> Result<usize, cl_int> {
             // Get the size of the information.
-            let mut size: size_t = 0;
+            let mut size: usize = 0;
             let status =
                 unsafe { cl_call!($api(object, param_name, 0, ptr::null_mut(), &mut size)) };
             if CL_SUCCESS != status {
@@ -36,7 +36,7 @@ macro_rules! api_info_value {
     ($func:ident, $ty:tt, $api:ident) => {
         fn $func(object: *mut c_void, param_name: cl_uint) -> Result<$ty, cl_int> {
             // Get the size of the data type.
-            let size: size_t = mem::size_of::<$ty>();
+            let size: usize = mem::size_of::<$ty>();
             let mut data: $ty = $ty::default();
             let data_ptr: *mut $ty = &mut data;
             let status = unsafe {
@@ -64,7 +64,7 @@ macro_rules! api_info_vector {
         fn $func(
             object: *mut c_void,
             param_name: cl_uint,
-            size: size_t,
+            size: usize,
         ) -> Result<Vec<$ty>, cl_int> {
             if 0 < size {
                 let count = size / mem::size_of::<$ty>();
@@ -94,9 +94,9 @@ macro_rules! api_info_vector {
 #[macro_export]
 macro_rules! api2_info_size {
     ($func:ident, $type:tt, $api:ident) => {
-        fn $func(object: *mut c_void, idx: $type, param_name: cl_uint) -> Result<size_t, cl_int> {
+        fn $func(object: *mut c_void, idx: $type, param_name: cl_uint) -> Result<usize, cl_int> {
             // Get the size of the information.
-            let mut size: size_t = 0;
+            let mut size: usize = 0;
             let status =
                 unsafe { cl_call!($api(object, idx, param_name, 0, ptr::null_mut(), &mut size)) };
             if CL_SUCCESS != status {
@@ -113,7 +113,7 @@ macro_rules! api2_info_value {
     ($func:ident, $type:tt, $ty:tt, $api:ident) => {
         fn $func(object: *mut c_void, idx: $type, param_name: cl_uint) -> Result<$ty, cl_int> {
             // Get the size of the data type.
-            let size: size_t = mem::size_of::<$ty>();
+            let size: usize = mem::size_of::<$ty>();
             let mut data: $ty = $ty::default();
             let data_ptr: *mut $ty = &mut data;
             let status = unsafe {
@@ -143,7 +143,7 @@ macro_rules! api2_info_vector {
             object: *mut c_void,
             idx: $type,
             param_name: cl_uint,
-            size: size_t,
+            size: usize,
         ) -> Result<Vec<$ty>, cl_int> {
             if 0 < size {
                 let count = size / mem::size_of::<$ty>();

@@ -1,4 +1,4 @@
-// Copyright (c) 2020-2026 Via Technology Ltd.
+// Copyright (c) 2020-2027 Via Technology Ltd.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -32,7 +32,7 @@ use crate::error_codes::EXT_FUNCTION_NOT_AVAILABLE;
 use crate::info_type::InfoType;
 use crate::{api_info_size, api_info_value, api_info_vector};
 
-use libc::{c_void, size_t, uintptr_t};
+use core::ffi::c_void;
 use std::{
     collections::HashMap,
     ffi::CString,
@@ -43,12 +43,12 @@ use std::{
 /// A `HashMap` key for an extension function on a platform.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 struct Key {
-    pub platform_id: uintptr_t,
+    pub platform_id: usize,
     pub name: String,
 }
 
 /// A `HashMap` to cache of extension function pointers.
-static EXTENSION_FUNCTIONS_CACHE: RwLock<LazyLock<HashMap<Key, uintptr_t>>> =
+static EXTENSION_FUNCTIONS_CACHE: RwLock<LazyLock<HashMap<Key, usize>>> =
     RwLock::new(LazyLock::new(HashMap::default));
 
 /// Get the available platforms.
@@ -197,7 +197,7 @@ pub fn get_extension_function_address_for_platform(
     function_name: &str,
 ) -> Result<*const c_void, cl_int> {
     // create a key for the HashMap
-    let platform_id = platform as uintptr_t;
+    let platform_id = platform as usize;
     let name = function_name.to_string();
     let key = Key { platform_id, name };
 
@@ -210,7 +210,7 @@ pub fn get_extension_function_address_for_platform(
         // extension function for the platform was cached
 
         // cast the cached function pointer back to a *const c_void type
-        Ok(unsafe { (p as *const usize).cast::<libc::c_void>() })
+        Ok(unsafe { (p as *const usize).cast::<core::ffi::c_void>() })
     } else {
         // extension function for the platform was NOT cached
         let func_name = CString::new(function_name)
@@ -226,8 +226,8 @@ pub fn get_extension_function_address_for_platform(
         } else {
             // cache the extension function for the platform
 
-            // Rust does not permit the Sync trait for *const c_void, so cast to a uintptr_t
-            let p = ptr as uintptr_t;
+            // Rust does not permit the Sync trait for *const c_void, so cast to a usize
+            let p = ptr as usize;
             EXTENSION_FUNCTIONS_CACHE
                 .write()
                 .expect("Could not write EXTENSION_FUNCTIONS_CACHE")

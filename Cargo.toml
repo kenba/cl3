@@ -81,7 +81,6 @@ default = ["dynamic"]
 
 [dependencies]
 dlopen2 = "0.9"
-libc = "0.2"
 opencl-sys = "0.6"
 
 thiserror = "2.0"

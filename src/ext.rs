@@ -1,4 +1,4 @@
-// Copyright (c) 2021-2026 Via Technology Ltd.
+// Copyright (c) 2021-2027 Via Technology Ltd.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -35,7 +35,7 @@ use crate::platform::get_extension_function_address_for_platform;
 #[allow(unused_imports)]
 use crate::{api_info_size, api_info_value, api_info_vector};
 #[allow(unused_imports)]
-use libc::{c_char, c_int, c_void, intptr_t, size_t};
+use core::ffi::{c_char, c_int, c_void};
 #[allow(unused_imports)]
 use std::mem;
 #[allow(unused_imports)]
@@ -206,9 +206,9 @@ pub unsafe fn command_copy_buffer_khr(
     properties: *const cl_command_properties_khr,
     src_buffer: cl_mem,
     dst_buffer: cl_mem,
-    src_offset: size_t,
-    dst_offset: size_t,
-    size: size_t,
+    src_offset: usize,
+    dst_offset: usize,
+    size: usize,
     sync_point_wait_list: &[cl_sync_point_khr],
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
@@ -247,13 +247,13 @@ pub unsafe fn command_copy_buffer_rect_khr(
     properties: *const cl_command_properties_khr,
     src_buffer: cl_mem,
     dst_buffer: cl_mem,
-    src_origin: *const size_t,
-    dst_origin: *const size_t,
-    region: *const size_t,
-    src_row_pitch: size_t,
-    src_slice_pitch: size_t,
-    dst_row_pitch: size_t,
-    dst_slice_pitch: size_t,
+    src_origin: *const usize,
+    dst_origin: *const usize,
+    region: *const usize,
+    src_row_pitch: usize,
+    src_slice_pitch: usize,
+    dst_row_pitch: usize,
+    dst_slice_pitch: usize,
     sync_point_wait_list: &[cl_sync_point_khr],
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
@@ -296,9 +296,9 @@ pub unsafe fn command_copy_buffer_to_image_khr(
     properties: *const cl_command_properties_khr,
     src_buffer: cl_mem,
     dst_image: cl_mem,
-    src_offset: size_t,
-    dst_origin: *const size_t,
-    region: *const size_t,
+    src_offset: usize,
+    dst_origin: *const usize,
+    region: *const usize,
     sync_point_wait_list: &[cl_sync_point_khr],
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
@@ -337,9 +337,9 @@ pub unsafe fn command_copy_image_khr(
     properties: *const cl_command_properties_khr,
     src_image: cl_mem,
     dst_image: cl_mem,
-    src_origin: *const size_t,
-    dst_origin: *const size_t,
-    region: *const size_t,
+    src_origin: *const usize,
+    dst_origin: *const usize,
+    region: *const usize,
     sync_point_wait_list: &[cl_sync_point_khr],
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
@@ -378,9 +378,9 @@ pub unsafe fn command_copy_image_to_buffer_khr(
     properties: *const cl_command_properties_khr,
     src_image: cl_mem,
     dst_buffer: cl_mem,
-    src_origin: *const size_t,
-    region: *const size_t,
-    dst_offset: size_t,
+    src_origin: *const usize,
+    region: *const usize,
+    dst_offset: usize,
     sync_point_wait_list: &[cl_sync_point_khr],
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
@@ -419,9 +419,9 @@ pub unsafe fn command_fill_buffer_khr(
     properties: *const cl_command_properties_khr,
     buffer: cl_mem,
     pattern: *const c_void,
-    pattern_size: size_t,
-    offset: size_t,
-    size: size_t,
+    pattern_size: usize,
+    offset: usize,
+    size: usize,
     sync_point_wait_list: &[cl_sync_point_khr],
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
@@ -460,8 +460,8 @@ pub unsafe fn command_fill_image_khr(
     properties: *const cl_command_properties_khr,
     image: cl_mem,
     fill_color: *const c_void,
-    origin: *const size_t,
-    region: *const size_t,
+    origin: *const usize,
+    region: *const usize,
     sync_point_wait_list: &[cl_sync_point_khr],
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
@@ -499,9 +499,9 @@ pub unsafe fn command_nd_range_kernel_khr(
     properties: *const cl_command_properties_khr,
     kernel: cl_kernel,
     work_dim: cl_uint,
-    global_work_offset: *const size_t,
-    global_work_size: *const size_t,
-    local_work_size: *const size_t,
+    global_work_offset: *const usize,
+    global_work_size: *const usize,
+    local_work_size: *const usize,
     sync_point_wait_list: &[cl_sync_point_khr],
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
@@ -540,7 +540,7 @@ pub unsafe fn command_svm_memcpy_khr(
     properties: *const cl_command_properties_khr,
     dst_ptr: *mut c_void,
     src_ptr: *const c_void,
-    size: size_t,
+    size: usize,
     sync_point_wait_list: &[cl_sync_point_khr],
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
@@ -577,8 +577,8 @@ pub unsafe fn command_svm_mem_fill_khr(
     properties: *const cl_command_properties_khr,
     svm_ptr: *mut c_void,
     pattern: *const c_void,
-    pattern_size: size_t,
-    size: size_t,
+    pattern_size: usize,
+    size: usize,
     sync_point_wait_list: &[cl_sync_point_khr],
     sync_point: *mut cl_sync_point_khr,
     mutable_handle: *mut cl_mutable_command_khr,
@@ -614,8 +614,8 @@ fn command_buffer_info_size(
     platform: cl_platform_id,
     command_buffer: cl_command_buffer_khr,
     param_name: cl_command_buffer_info_khr,
-) -> Result<size_t, cl_int> {
-    let mut size: size_t = 0;
+) -> Result<usize, cl_int> {
+    let mut size: usize = 0;
     let status: cl_int = cl_call_ext!(
         platform,
         clGetCommandBufferInfoKHR(command_buffer, param_name, 0, ptr::null_mut(), &mut size),
@@ -634,7 +634,7 @@ macro_rules! command_buffer_info_vector {
             platform: cl_platform_id,
             command_buffer: cl_command_buffer_khr,
             param_name: cl_uint,
-            size: size_t,
+            size: usize,
         ) -> Result<Vec<$ty>, cl_int> {
             if 0 < size {
                 let count = size / mem::size_of::<$ty>();
@@ -684,7 +684,7 @@ macro_rules! command_buffer_info_value {
             param_name: cl_uint,
         ) -> Result<$ty, cl_int> {
             // Get the size of the data type.
-            let size: size_t = mem::size_of::<$ty>();
+            let size: usize = mem::size_of::<$ty>();
             let mut data: $ty = $ty::default();
             let data_ptr: *mut $ty = &mut data;
             let status = cl_call_ext!(
@@ -739,7 +739,7 @@ pub fn get_command_buffer_info_khr(
 
         CL_COMMAND_BUFFER_QUEUES_KHR => {
             let size = command_buffer_info_size(platform, command_buffer, param_name)?;
-            command_buffer_info_vector!(get_vector, intptr_t);
+            command_buffer_info_vector!(get_vector, isize);
             Ok(InfoType::VecIntPtr(get_vector(
                 platform,
                 command_buffer,
@@ -910,7 +910,7 @@ pub fn create_program_with_il_khr(context: cl_context, il: &[u8]) -> Result<cl_p
         clCreateProgramWithILKHR(
             context,
             il.as_ptr().cast::<c_void>(),
-            il.len() as size_t,
+            il.len(),
             &raw mut status,
         ),
         clCreateProgramWithILKHR_t
@@ -1073,8 +1073,8 @@ pub unsafe fn enqueue_migrate_mem_object_ext(
 #[cfg(any(feature = "cl_qcom_ext_host_ptr", feature = "dynamic"))]
 pub fn get_device_image_info_qcom(
     device: cl_device_id,
-    image_width: size_t,
-    image_height: size_t,
+    image_width: usize,
+    image_height: usize,
     image_format: *const cl_image_format,
     param_name: cl_image_pitch_info_qcom,
 ) -> Result<cl_uint, cl_int> {
@@ -1166,8 +1166,8 @@ pub unsafe fn enqueue_generate_mipmap_img(
     src_image: cl_mem,
     dst_image: cl_mem,
     mipmap_filter_mode: cl_mipmap_filter_mode_img,
-    array_region: *const size_t,
-    mip_region: *const size_t,
+    array_region: *const usize,
+    mip_region: *const usize,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
@@ -1200,18 +1200,18 @@ pub fn get_kernel_sub_group_info_khr(
     kernel: cl_kernel,
     device: cl_device_id,
     param_name: cl_kernel_sub_group_info,
-    input_value_size: size_t,
+    input_value_size: usize,
     input_value: *const c_void,
-) -> Result<size_t, cl_int> {
+) -> Result<usize, cl_int> {
     let platform = crate::device::get_platform_id(device)?;
     match param_name {
         CL_KERNEL_MAX_SUB_GROUP_SIZE_FOR_NDRANGE_KHR
         | CL_KERNEL_SUB_GROUP_COUNT_FOR_NDRANGE_KHR
         | _ => {
-            // Assumes other cl_kernel_sub_group_info values return a size_t
+            // Assumes other cl_kernel_sub_group_info values return a usize
             // get the value
-            let mut data: size_t = 0;
-            let data_ptr: *mut size_t = &raw mut data;
+            let mut data: usize = 0;
+            let data_ptr: *mut usize = &raw mut data;
             let status = unsafe {
                 cl_call_ext!(
                     platform,
@@ -1221,7 +1221,7 @@ pub fn get_kernel_sub_group_info_khr(
                         param_name,
                         input_value_size,
                         input_value,
-                        mem::size_of::<size_t>(),
+                        mem::size_of::<usize>(),
                         data_ptr.cast::<c_void>(),
                         ptr::null_mut(),
                     ),
@@ -1242,11 +1242,11 @@ pub fn get_kernel_suggested_local_work_size_khr(
     command_queue: cl_command_queue,
     kernel: cl_kernel,
     work_dim: cl_uint,
-    global_work_offset: *const size_t,
-    global_work_size: *const size_t,
-) -> Result<size_t, cl_int> {
+    global_work_offset: *const usize,
+    global_work_size: *const usize,
+) -> Result<usize, cl_int> {
     let platform = crate::command_queue::get_platform_id(command_queue)?;
-    let mut suggested_local_work_size: size_t = 0;
+    let mut suggested_local_work_size: usize = 0;
     let status: cl_int = cl_call_ext!(
         platform,
         clGetKernelSuggestedLocalWorkSizeKHR(
@@ -1332,7 +1332,7 @@ pub fn get_semaphore_handle_for_type_khr(
 ) -> Result<cl_semaphore_khr, cl_int> {
     let platform = crate::device::get_platform_id(device)?;
     // Get the size of the information.
-    let mut size: size_t = 0;
+    let mut size: usize = 0;
     let status: cl_int = cl_call_ext!(
         platform,
         clGetSemaphoreHandleForTypeKHR(
@@ -1508,7 +1508,7 @@ pub unsafe fn import_memory_arm(
     flags: cl_mem_flags,
     properties: *const cl_import_properties_arm,
     memory: *mut c_void,
-    size: size_t,
+    size: usize,
 ) -> Result<cl_mem, cl_int> {
     let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
@@ -1528,7 +1528,7 @@ pub unsafe fn import_memory_arm(
 pub unsafe fn svm_alloc_arm(
     context: cl_context,
     flags: cl_svm_mem_flags_arm,
-    size: size_t,
+    size: usize,
     alignment: cl_uint,
 ) -> Result<*mut c_void, cl_int> {
     let platform = crate::context::get_platform_id(context)?;
@@ -1597,7 +1597,7 @@ pub unsafe fn enqueue_svm_mem_cpy_arm(
     blocking_copy: cl_bool,
     dst_ptr: *mut c_void,
     src_ptr: *const c_void,
-    size: size_t,
+    size: usize,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
@@ -1629,8 +1629,8 @@ pub unsafe fn enqueue_svm_mem_fill_arm(
     command_queue: cl_command_queue,
     svm_ptr: *mut c_void,
     pattern: *const c_void,
-    pattern_size: size_t,
-    size: size_t,
+    pattern_size: usize,
+    size: usize,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
@@ -1663,7 +1663,7 @@ pub unsafe fn enqueue_svm_map_arm(
     blocking_map: cl_bool,
     flags: cl_map_flags,
     svm_ptr: *mut c_void,
-    size: size_t,
+    size: usize,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
@@ -1736,7 +1736,7 @@ pub fn set_kernel_arg_svm_pointer(
 pub fn set_kernel_exec_info_arm(
     kernel: cl_kernel,
     param_name: cl_kernel_exec_info_arm,
-    param_value_size: size_t,
+    param_value_size: usize,
     param_value: *const c_void,
 ) -> Result<(), cl_int> {
     let status: cl_int = unsafe {
@@ -1758,7 +1758,7 @@ pub fn set_kernel_exec_info_arm(
 pub fn create_accelerator_intel(
     context: cl_context,
     accelerator_type: cl_accelerator_type_intel,
-    descriptor_size: size_t,
+    descriptor_size: usize,
     descriptor: *const c_void,
 ) -> Result<cl_accelerator_intel, cl_int> {
     let platform = crate::context::get_platform_id(context)?;
@@ -1805,7 +1805,7 @@ pub fn get_accelerator_info_intel(
             Ok(InfoType::Uint(get_value(accelerator, param_name)?))
         }
         CL_ACCELERATOR_CONTEXT_INTEL => {
-            api_info_value!(get_value, intptr_t, clGetAcceleratorInfoINTEL);
+            api_info_value!(get_value, isize, clGetAcceleratorInfoINTEL);
             Ok(InfoType::Ptr(get_value(accelerator, param_name)?))
         }
         CL_ACCELERATOR_DESCRIPTOR_INTEL
@@ -1844,7 +1844,7 @@ pub unsafe fn release_accelerator_intel(accelerator: cl_accelerator_intel) -> Re
 pub unsafe fn host_mem_alloc_intel(
     context: cl_context,
     properties: *const cl_mem_properties_intel,
-    size: size_t,
+    size: usize,
     alignment: cl_uint,
 ) -> Result<(), cl_int> {
     let platform = crate::context::get_platform_id(context)?;
@@ -1866,7 +1866,7 @@ pub unsafe fn device_mem_alloc_intel(
     context: cl_context,
     device: cl_device_id,
     properties: *const cl_mem_properties_intel,
-    size: size_t,
+    size: usize,
     alignment: cl_uint,
 ) -> Result<(), cl_int> {
     let platform = crate::context::get_platform_id(context)?;
@@ -1895,7 +1895,7 @@ pub unsafe fn shared_mem_alloc_intel(
     context: cl_context,
     device: cl_device_id,
     properties: *const cl_mem_properties_intel,
-    size: size_t,
+    size: usize,
     alignment: cl_uint,
 ) -> Result<(), cl_int> {
     let platform = crate::context::get_platform_id(context)?;
@@ -1988,17 +1988,17 @@ pub fn get_mem_alloc_info_intel(
         )?)),
 
         CL_MEM_ALLOC_BASE_PTR_INTEL | CL_MEM_ALLOC_DEVICE_INTEL => Ok(InfoType::Ptr(
-            mem_alloc_info_intel::<intptr_t>(platform, context, ptr, param_name)?,
+            mem_alloc_info_intel::<isize>(platform, context, ptr, param_name)?,
         )),
 
-        CL_MEM_ALLOC_SIZE_INTEL => Ok(InfoType::Size(mem_alloc_info_intel::<size_t>(
+        CL_MEM_ALLOC_SIZE_INTEL => Ok(InfoType::Size(mem_alloc_info_intel::<usize>(
             platform, context, ptr, param_name,
         )?)),
 
         _ => {
             // values 0x419E-0x419F are reserved for future queries
             // get the size
-            let mut size: size_t = 0;
+            let mut size: usize = 0;
             let status = unsafe {
                 cl_call_ext!(
                     platform,
@@ -2063,7 +2063,7 @@ pub unsafe fn enqueue_mem_set_intel(
     command_queue: cl_command_queue,
     dst_ptr: *mut c_void,
     value: cl_int,
-    size: size_t,
+    size: usize,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
@@ -2094,8 +2094,8 @@ pub unsafe fn enqueue_mem_fill_intel(
     command_queue: cl_command_queue,
     dst_ptr: *mut c_void,
     pattern: *const c_void,
-    pattern_size: size_t,
-    size: size_t,
+    pattern_size: usize,
+    size: usize,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
@@ -2128,7 +2128,7 @@ pub unsafe fn enqueue_mem_copy_intel(
     blocking: cl_bool,
     dst_ptr: *mut c_void,
     src_ptr: *const c_void,
-    size: size_t,
+    size: usize,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
@@ -2159,7 +2159,7 @@ pub unsafe fn enqueue_mem_copy_intel(
 pub unsafe fn enqueue_migrate_mem_intel(
     command_queue: cl_command_queue,
     ptr: *const c_void,
-    size: size_t,
+    size: usize,
     flags: cl_mem_migration_flags,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
@@ -2190,7 +2190,7 @@ pub unsafe fn enqueue_migrate_mem_intel(
 pub unsafe fn enqueue_mem_advise_intel(
     command_queue: cl_command_queue,
     ptr: *const c_void,
-    size: size_t,
+    size: usize,
     advice: cl_mem_advice_intel,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
@@ -2225,7 +2225,7 @@ pub unsafe fn create_buffer_with_properties_intel(
     context: cl_context,
     properties: *const cl_mem_properties_intel,
     flags: cl_mem_flags,
-    size: size_t,
+    size: usize,
     host_ptr: *mut c_void,
 ) -> Result<cl_mem, cl_int> {
     let platform = crate::context::get_platform_id(context)?;
@@ -2256,7 +2256,7 @@ pub unsafe fn enqueue_read_host_pipe_intel(
     pipe_symbol: *const c_char,
     blocking_read: cl_bool,
     ptr: *mut c_void,
-    size: size_t,
+    size: usize,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
@@ -2291,7 +2291,7 @@ pub unsafe fn enqueue_write_host_pipe_intel(
     pipe_symbol: *const c_char,
     blocking_write: cl_bool,
     ptr: *const c_void,
-    size: size_t,
+    size: usize,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
@@ -2330,7 +2330,7 @@ pub fn get_image_requirements_info_ext(
 ) -> Result<Vec<u8>, cl_int> {
     let platform = crate::context::get_platform_id(context)?;
     // get the size
-    let mut size: size_t = mem::size_of::<u8>();
+    let mut size: usize = mem::size_of::<u8>();
     let status: cl_int = cl_call_ext!(
         platform,
         clGetImageRequirementsInfoEXT(
@@ -2380,7 +2380,7 @@ pub fn get_image_requirements_info_ext(
 #[cfg(any(feature = "cl_loader_info", feature = "dynamic"))]
 pub fn get_icd_loader_info_oclicd(param_name: cl_icdl_info) -> Result<Vec<u8>, cl_int> {
     // get the size
-    let mut size: size_t = 0;
+    let mut size: usize = 0;
     let status = unsafe {
         cl_call!(clGetICDLoaderInfoOCLICD(
             param_name,
@@ -2431,7 +2431,7 @@ pub unsafe fn svm_alloc_with_properties_khr(
     context: cl_context,
     properties: *const cl_svm_alloc_properties_khr,
     svm_type_index: cl_uint,
-    size: size_t,
+    size: usize,
 ) -> Result<cl_mem, cl_int> {
     let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
@@ -2482,7 +2482,7 @@ pub fn get_svm_pointer_info_khr(
 ) -> Result<InfoType, cl_int> {
     let platform = crate::context::get_platform_id(context)?;
     // get the size
-    let mut size: size_t = 0;
+    let mut size: usize = 0;
     let status = cl_call_ext!(
         platform,
         clGetSVMPointerInfoKHR(
@@ -2533,7 +2533,7 @@ pub unsafe fn get_svm_suggested_type_index_khr(
     required_capabilities: cl_svm_capabilities_khr,
     desired_capabilities: cl_svm_capabilities_khr,
     properties: *const cl_svm_alloc_properties_khr,
-    size: size_t,
+    size: usize,
 ) -> Result<cl_uint, cl_int> {
     let platform = crate::context::get_platform_id(context)?;
     // get the index
