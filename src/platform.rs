@@ -19,11 +19,13 @@
 #![allow(clippy::wildcard_in_or_patterns)]
 
 pub use opencl_sys::{
-    CL_PLATFORM_EXTENSIONS, CL_PLATFORM_EXTENSIONS_WITH_VERSION,
-    CL_PLATFORM_EXTERNAL_MEMORY_IMPORT_HANDLE_TYPES_KHR, CL_PLATFORM_HOST_TIMER_RESOLUTION,
-    CL_PLATFORM_NAME, CL_PLATFORM_NUMERIC_VERSION, CL_PLATFORM_PROFILE,
+    CL_PLATFORM_COMMAND_BUFFER_CAPABILITIES_KHR, CL_PLATFORM_EXTENSIONS,
+    CL_PLATFORM_EXTENSIONS_WITH_VERSION, CL_PLATFORM_EXTERNAL_MEMORY_IMPORT_HANDLE_TYPES_KHR,
+    CL_PLATFORM_HOST_TIMER_RESOLUTION, CL_PLATFORM_ICD_SUFFIX_KHR, CL_PLATFORM_NAME,
+    CL_PLATFORM_NUMERIC_VERSION, CL_PLATFORM_PROFILE,
     CL_PLATFORM_SEMAPHORE_EXPORT_HANDLE_TYPES_KHR, CL_PLATFORM_SEMAPHORE_IMPORT_HANDLE_TYPES_KHR,
-    CL_PLATFORM_SEMAPHORE_TYPES_KHR, CL_PLATFORM_VENDOR, CL_PLATFORM_VERSION, CL_SUCCESS, cl_int,
+    CL_PLATFORM_SEMAPHORE_TYPES_KHR, CL_PLATFORM_SVM_TYPE_CAPABILITIES_KHR,
+    CL_PLATFORM_UNLOADABLE_KHR, CL_PLATFORM_VENDOR, CL_PLATFORM_VERSION, CL_SUCCESS, cl_int,
     cl_name_version, cl_platform_id, cl_platform_info, cl_uint, cl_ulong, cl_version,
 };
 
@@ -137,13 +139,18 @@ pub fn get_platform_info(
 ) -> Result<InfoType, cl_int> {
     match param_name {
         // CL_VERSION_3_0
-        CL_PLATFORM_NUMERIC_VERSION => {
+        CL_PLATFORM_NUMERIC_VERSION
+        | CL_PLATFORM_UNLOADABLE_KHR // cl_khr_icd_unloadable
+        => {
             api_info_value!(get_value, cl_uint, clGetPlatformInfo);
             Ok(InfoType::Uint(get_value(platform, param_name)?))
         }
 
         // CL_VERSION_2_1
-        CL_PLATFORM_HOST_TIMER_RESOLUTION => {
+        CL_PLATFORM_HOST_TIMER_RESOLUTION
+        | CL_PLATFORM_COMMAND_BUFFER_CAPABILITIES_KHR // cl_khr_command_buffer_multi_device
+        | CL_PLATFORM_SVM_TYPE_CAPABILITIES_KHR // cl_khr_unified_svm (beta)
+        => {
             api_info_value!(get_value, cl_ulong, clGetPlatformInfo);
             Ok(InfoType::Ulong(get_value(platform, param_name)?))
         }
@@ -174,6 +181,7 @@ pub fn get_platform_info(
         | CL_PLATFORM_NAME
         | CL_PLATFORM_VENDOR
         | CL_PLATFORM_EXTENSIONS
+        | CL_PLATFORM_ICD_SUFFIX_KHR // cl_khr_icd
         | _ => Ok(InfoType::VecUchar(get_platform_data(platform, param_name)?)),
     }
 }
