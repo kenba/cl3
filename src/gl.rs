@@ -28,9 +28,10 @@ pub use opencl_sys::{
     CL_KHR_GL_SHARING, CL_SUCCESS, CL_WGL_HDC_KHR, cl_GLenum, cl_GLint, cl_GLsync, cl_GLuint,
     cl_command_queue, cl_context, cl_context_properties, cl_event, cl_gl_context_info,
     cl_gl_object_type, cl_gl_platform_info, cl_gl_texture_info, cl_int, cl_mem, cl_mem_flags,
-    cl_uint, clCreateEventFromGLsyncKHR_t, clCreateFromGLBuffer_t, clCreateFromGLRenderbuffer_t,
-    clCreateFromGLTexture_t, clCreateFromGLTexture2D_t, clCreateFromGLTexture3D_t,
-    clEnqueueAcquireGLObjects_t, clEnqueueReleaseGLObjects_t,
+    cl_platform_id, cl_uint, clCreateEventFromGLsyncKHR_t, clCreateFromGLBuffer_t,
+    clCreateFromGLRenderbuffer_t, clCreateFromGLTexture_t, clCreateFromGLTexture2D_t,
+    clCreateFromGLTexture3D_t, clEnqueueAcquireGLObjects_t, clEnqueueReleaseGLObjects_t,
+    clGetGLContextInfoKHR_t, clGetGLObjectInfo_t,
 };
 
 use crate::cl_call_ext;
@@ -45,6 +46,7 @@ use std::ptr;
 /// Create an `OpenCL` buffer object for a context from an OpenGL buffer.
 /// Calls clCreateFromGLBuffer to create an `OpenCL` buffer object.
 ///
+/// * `platform` - the `cl_platform_id` of the context `OpenCL` platform.
 /// * `context` - a valid `OpenCL` context created from an OpenGL context.
 /// * `flags` - a bit-field used to specify allocation and usage information
 ///   about the image memory object being created, see:
@@ -55,11 +57,11 @@ use std::ptr;
 /// or the error code from the `OpenCL` C API function.
 #[inline]
 pub unsafe fn create_from_gl_buffer(
+    platform: cl_platform_id,
     context: cl_context,
     flags: cl_mem_flags,
     bufobj: cl_GLuint,
 ) -> Result<cl_mem, cl_int> {
-    let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
     let mem = cl_call_ext!(
         platform,
@@ -79,6 +81,7 @@ pub unsafe fn create_from_gl_buffer(
 /// texture buffer object, or a single face of an OpenGL cubemap texture object.
 /// Calls clCreateFromGLTexture to create an `OpenCL` memory object.
 ///
+/// * `platform` - the `cl_platform_id` of the context `OpenCL` platform.
 /// * `context` - a valid `OpenCL` context created from an OpenGL context.
 /// * `flags` - a bit-field used to specify allocation and usage information
 ///   about the image memory object being created, see:
@@ -91,13 +94,13 @@ pub unsafe fn create_from_gl_buffer(
 /// or the error code from the `OpenCL` C API function.
 #[inline]
 pub unsafe fn create_from_gl_texture(
+    platform: cl_platform_id,
     context: cl_context,
     flags: cl_mem_flags,
     texture_target: cl_GLenum,
     miplevel: cl_GLint,
     texture: cl_GLuint,
 ) -> Result<cl_mem, cl_int> {
-    let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
     let mem = cl_call_ext!(
         platform,
@@ -122,6 +125,7 @@ pub unsafe fn create_from_gl_texture(
 ///
 /// Calls clCreateFromGLRenderbuffer to create an `OpenCL` buffer object.
 ///
+/// * `platform` - the `cl_platform_id` of the context `OpenCL` platform.
 /// * `context` - a valid `OpenCL` context created from an OpenGL context.
 /// * `flags` - a bit-field used to specify allocation and usage information
 ///   about the image memory object being created, see:
@@ -132,11 +136,11 @@ pub unsafe fn create_from_gl_texture(
 /// or the error code from the `OpenCL` C API function.
 #[inline]
 pub unsafe fn create_from_gl_render_buffer(
+    platform: cl_platform_id,
     context: cl_context,
     flags: cl_mem_flags,
     renderbuffer: cl_GLuint,
 ) -> Result<cl_mem, cl_int> {
-    let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
     let mem = cl_call_ext!(
         platform,
@@ -154,21 +158,23 @@ pub unsafe fn create_from_gl_render_buffer(
 ///
 /// Calls clGetGLObjectInfo to get the object type and name.
 ///
+/// * `platform` - the `cl_platform_id` of the memory object `OpenCL` platform.
 /// * `memobj` - a valid `OpenCL` memory object handle.
 ///
 /// returns a Result containing the OpenGL object type and name
 /// or the error code from the `OpenCL` C API function.
 #[inline]
-pub fn get_gl_object_info(memobj: cl_mem) -> Result<(cl_GLuint, cl_GLuint), cl_int> {
+pub fn get_gl_object_info(
+    platform: cl_platform_id,
+    memobj: cl_mem,
+) -> Result<(cl_GLuint, cl_GLuint), cl_int> {
     let mut object_type: cl_uint = CL_GL_OBJECT_BUFFER;
     let mut object_name: cl_uint = 0;
-    let status = unsafe {
-        cl_call!(clGetGLObjectInfo(
-            memobj,
-            &raw mut object_type,
-            &raw mut object_name
-        ))
-    };
+    let status = cl_call_ext!(
+        platform,
+        clGetGLObjectInfo(memobj, &raw mut object_type, &raw mut object_name),
+        clGetGLObjectInfo_t
+    );
     if CL_SUCCESS == status {
         Ok((object_type, object_name))
     } else {
@@ -221,6 +227,7 @@ pub fn get_gl_texture_info(
 /// Acquire `OpenCL` memory objects that have been created from `OpenGL` objects.
 /// Calls `clEnqueueAcquireGLObjects`.
 ///
+/// * `platform` - the `cl_platform_id` of the context `OpenCL` platform.
 /// * `command_queue` - a valid `OpenCL` `command_queue`.
 /// * `num_objects` - the number of memory objects to acquire.
 /// * `mem_objects` - the memory objects to acquire.
@@ -231,13 +238,13 @@ pub fn get_gl_texture_info(
 /// or the error code from the `OpenCL` C API function.
 #[inline]
 pub unsafe fn enqueue_acquire_gl_objects(
+    platform: cl_platform_id,
     command_queue: cl_command_queue,
     num_objects: cl_uint,
     mem_objects: *const cl_mem,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
-    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
     let status: cl_int = cl_call_ext!(
         platform,
@@ -261,6 +268,7 @@ pub unsafe fn enqueue_acquire_gl_objects(
 /// Release `OpenCL` memory objects that have been created from `OpenGL` objects.
 /// Calls `clEnqueueReleaseGLObjects`.
 ///
+/// * `platform` - the `cl_platform_id` of the context `OpenCL` platform.
 /// * `command_queue` - a valid `OpenCL` `command_queue`.
 /// * `num_objects` - the number of memory objects to acquire.
 /// * `mem_objects` - the memory objects to acquire.
@@ -271,13 +279,13 @@ pub unsafe fn enqueue_acquire_gl_objects(
 /// or the error code from the `OpenCL` C API function.
 #[inline]
 pub unsafe fn enqueue_release_gl_objects(
+    platform: cl_platform_id,
     command_queue: cl_command_queue,
     num_objects: cl_uint,
     mem_objects: *const cl_mem,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
-    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
     let status: cl_int = cl_call_ext!(
         platform,
@@ -304,6 +312,7 @@ pub unsafe fn enqueue_release_gl_objects(
 /// Calls clCreateFromGLTexture2D to create an `OpenCL` memory object.
 /// Deprecated in `CL_VERSION_1_2`, use `create_from_gl_texture`.
 ///
+/// * `platform` - the `cl_platform_id` of the context `OpenCL` platform.
 /// * `context` - a valid `OpenCL` context created from an OpenGL context.
 /// * `flags` - a bit-field used to specify allocation and usage information
 ///   about the image memory object being created, see:
@@ -320,7 +329,8 @@ pub unsafe fn enqueue_release_gl_objects(
         feature = "CL_VERSION_2_0",
         feature = "CL_VERSION_2_1",
         feature = "CL_VERSION_2_2",
-        feature = "CL_VERSION_3_0"
+        feature = "CL_VERSION_3_0",
+        feature = "CL_VERSION_3_1"
     ),
     deprecated(
         since = "0.1.0",
@@ -329,13 +339,13 @@ pub unsafe fn enqueue_release_gl_objects(
 )]
 #[inline]
 pub unsafe fn create_from_gl_texture_2d(
+    platform: cl_platform_id,
     context: cl_context,
     flags: cl_mem_flags,
     texture_target: cl_GLenum,
     miplevel: cl_GLint,
     texture: cl_GLuint,
 ) -> Result<cl_mem, cl_int> {
-    let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
     let mem = cl_call_ext!(
         platform,
@@ -361,6 +371,7 @@ pub unsafe fn create_from_gl_texture_2d(
 /// Calls `clCreateFromGLTexture3D` to create an `OpenCL` memory object.
 /// Deprecated in `CL_VERSION_1_2`, use `create_from_gl_texture`.
 ///
+/// * `platform` - the `cl_platform_id` of the context `OpenCL` platform.
 /// * `context` - a valid `OpenCL` context created from an OpenGL context.
 /// * `flags` - a bit-field used to specify allocation and usage information
 ///   about the image memory object being created, see:
@@ -386,13 +397,13 @@ pub unsafe fn create_from_gl_texture_2d(
 )]
 #[inline]
 pub unsafe fn create_from_gl_texture_3d(
+    platform: cl_platform_id,
     context: cl_context,
     flags: cl_mem_flags,
     texture_target: cl_GLenum,
     miplevel: cl_GLint,
     texture: cl_GLuint,
 ) -> Result<cl_mem, cl_int> {
-    let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
     let mem = cl_call_ext!(
         platform,
@@ -416,6 +427,7 @@ pub unsafe fn create_from_gl_texture_3d(
 /// Get OpenGL context information.
 /// Calls `clGetGLContextInfoKHR` to get the desired information.
 ///
+/// * `platform` - the `cl_platform_id` of the context `OpenCL` platform.
 /// * `properties` - the `OpenCL` context properties.
 /// * `param_name` - the type of memory object information being queried, see:
 ///   [Context Info](https://www.khronos.org/registry/OpenCL//sdk/2.2/docs/man/html/clGetGLContextInfoKHR.html).
@@ -424,6 +436,7 @@ pub unsafe fn create_from_gl_texture_3d(
 /// or the error code from the `OpenCL` C API function.
 #[cfg(any(feature = "cl_khr_gl_sharing", feature = "dynamic"))]
 pub fn get_gl_context_info_khr(
+    platform: cl_platform_id,
     properties: *mut cl_context_properties,
     param_name: cl_gl_context_info,
 ) -> Result<InfoType, cl_int> {
@@ -431,15 +444,17 @@ pub fn get_gl_context_info_khr(
         CL_CURRENT_DEVICE_FOR_GL_CONTEXT_KHR => {
             let mut data: isize = 0;
             let data_ptr: *mut isize = &raw mut data;
-            let status = unsafe {
-                cl_call!(clGetGLContextInfoKHR(
+            let status = cl_call_ext!(
+                platform,
+                clGetGLContextInfoKHR(
                     properties,
                     param_name,
                     mem::size_of::<isize>(),
                     data_ptr.cast::<c_void>(),
                     ptr::null_mut(),
-                ))
-            };
+                ),
+                clGetGLContextInfoKHR_t
+            );
             if CL_SUCCESS == status {
                 Ok(InfoType::Ptr(data))
             } else {
@@ -450,30 +465,28 @@ pub fn get_gl_context_info_khr(
         CL_DEVICES_FOR_GL_CONTEXT_KHR => {
             // Get the size
             let mut size: usize = 0;
-            let status = unsafe {
-                cl_call!(clGetGLContextInfoKHR(
-                    properties,
-                    param_name,
-                    0,
-                    ptr::null_mut(),
-                    &raw mut size
-                ))
-            };
+            let status = cl_call_ext!(
+                platform,
+                clGetGLContextInfoKHR(properties, param_name, 0, ptr::null_mut(), &raw mut size),
+                clGetGLContextInfoKHR_t
+            );
             if CL_SUCCESS != status {
                 Err(status)
             } else if 0 < size {
                 // Get the data
                 let count = size / mem::size_of::<isize>();
                 let mut data: Vec<isize> = Vec::with_capacity(count);
-                let status = unsafe {
-                    cl_call!(clGetGLContextInfoKHR(
+                let status = cl_call_ext!(
+                    platform,
+                    clGetGLContextInfoKHR(
                         properties,
                         param_name,
                         size,
                         data.as_mut_ptr().cast::<c_void>(),
                         ptr::null_mut(),
-                    ))
-                };
+                    ),
+                    clGetGLContextInfoKHR_t
+                );
                 if CL_SUCCESS == status {
                     Ok(InfoType::VecIntPtr(data))
                 } else {
@@ -487,29 +500,27 @@ pub fn get_gl_context_info_khr(
         _ => {
             // Get the size
             let mut size: usize = 0;
-            let status = unsafe {
-                cl_call!(clGetGLContextInfoKHR(
-                    properties,
-                    param_name,
-                    0,
-                    ptr::null_mut(),
-                    &raw mut size
-                ))
-            };
+            let status = cl_call_ext!(
+                platform,
+                clGetGLContextInfoKHR(properties, param_name, 0, ptr::null_mut(), &raw mut size),
+                clGetGLContextInfoKHR_t
+            );
             if CL_SUCCESS != status {
                 Err(status)
             } else if 0 < size {
                 // Get the data
                 let mut data: Vec<u8> = Vec::with_capacity(size);
-                let status = unsafe {
-                    cl_call!(clGetGLContextInfoKHR(
+                let status = cl_call_ext!(
+                    platform,
+                    clGetGLContextInfoKHR(
                         properties,
                         param_name,
                         size,
                         data.as_mut_ptr().cast::<c_void>(),
                         ptr::null_mut(),
-                    ))
-                };
+                    ),
+                    clGetGLContextInfoKHR_t
+                );
                 if CL_SUCCESS == status {
                     Ok(InfoType::VecUchar(data))
                 } else {

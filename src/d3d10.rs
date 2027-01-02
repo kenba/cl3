@@ -21,7 +21,8 @@
 
 pub use opencl_sys::cl_d3d10::*;
 pub use opencl_sys::{
-    CL_INVALID_VALUE, CL_SUCCESS, cl_context, cl_int, cl_mem_flags, cl_mem_object_type, cl_uint,
+    CL_INVALID_VALUE, CL_SUCCESS, cl_context, cl_int, cl_mem_flags, cl_mem_object_type,
+    cl_platform_id, cl_uint,
 };
 
 use crate::cl_call_ext;
@@ -33,11 +34,11 @@ use std::ptr;
 
 #[cfg(any(feature = "cl_khr_d3d10_sharing", feature = "dynamic"))]
 pub unsafe fn get_supported_d3d10_texture_formats_intel(
+    platform: cl_platform_id,
     context: cl_context,
     flags: cl_mem_flags,
     image_type: cl_mem_object_type,
 ) -> Result<Vec<cl_uint>, cl_int> {
-    let platform = crate::context::get_platform_id(context)?;
     let mut count: cl_uint = 0;
     let status: cl_int = cl_call_ext!(
         platform,

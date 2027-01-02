@@ -84,13 +84,13 @@ pub unsafe fn get_device_ids_from_dx9_intel(
 
 #[cfg(any(feature = "cl_intel_dx9_media_sharing", feature = "dynamic"))]
 pub unsafe fn create_from_dx9_media_surface_intel(
+    platform: cl_platform_id,
     context: cl_context,
     flags: cl_mem_flags,
     resource: IDirect3DSurface9_ptr,
     shared_handle: HANDLE,
     plane: cl_uint,
 ) -> Result<cl_mem, cl_int> {
-    let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
     let mem = cl_call_ext!(
         platform,
@@ -113,13 +113,13 @@ pub unsafe fn create_from_dx9_media_surface_intel(
 
 #[cfg(any(feature = "cl_intel_dx9_media_sharing", feature = "dynamic"))]
 pub unsafe fn enqueue_acquire_dx9_objects_intel(
+    platform: cl_platform_id,
     command_queue: cl_command_queue,
     num_objects: cl_uint,
     mem_objects: *const cl_mem,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
-    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
     let status: cl_int = cl_call_ext!(
         platform,
@@ -142,13 +142,13 @@ pub unsafe fn enqueue_acquire_dx9_objects_intel(
 
 #[cfg(any(feature = "cl_intel_dx9_media_sharing", feature = "dynamic"))]
 pub unsafe fn enqueue_release_dx9_objects_intel(
+    platform: cl_platform_id,
     command_queue: cl_command_queue,
     num_objects: cl_uint,
     mem_objects: *const cl_mem,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
-    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
     let status: cl_int = cl_call_ext!(
         platform,
@@ -175,12 +175,12 @@ pub unsafe fn enqueue_release_dx9_objects_intel(
     feature = "dynamic"
 ))]
 pub unsafe fn get_supported_dx9_media_surface_formats_intel(
+    platform: cl_platform_id,
     context: cl_context,
     flags: cl_mem_flags,
     image_type: cl_mem_object_type,
     plane: cl_uint,
 ) -> Result<Vec<cl_uint>, cl_int> {
-    let platform = crate::context::get_platform_id(context)?;
     let mut count: cl_uint = 0;
     let status: cl_int = cl_call_ext!(
         platform,

@@ -1,4 +1,4 @@
-// Copyright (c) 2021-2026 Via Technology Ltd.
+// Copyright (c) 2021-2027 Via Technology Ltd.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -18,7 +18,7 @@ pub use opencl_sys::cl_egl::*;
 
 pub use opencl_sys::{
     CL_INVALID_VALUE, CL_SUCCESS, cl_command_queue, cl_context, cl_event, cl_int, cl_mem,
-    cl_mem_flags, cl_uint,
+    cl_mem_flags, cl_platform_id, cl_uint,
 };
 
 use crate::cl_call_ext;
@@ -30,6 +30,7 @@ use std::ptr;
 /// Requires the `cl_khr_egl_image` extension.
 /// Calls `clCreateFromEGLImageKHR` to create an `OpenCL` memory object.
 ///
+/// * `platform` - the `cl_platform_id` of the context `OpenCL` platform.
 /// * `context` - a valid `OpenCL` context created from an `OpenGL` context.
 /// * `display` - should be of type `EGLDisplay`, cast into the type `CLeglDisplayKHR`
 /// * `image` - should be of type `EGLImageKHR`, cast into the type `CLeglImageKHR`.
@@ -46,13 +47,13 @@ use std::ptr;
 #[cfg(any(feature = "cl_khr_egl_image", feature = "dynamic"))]
 #[inline]
 pub unsafe fn create_from_egl_image(
+    platform: cl_platform_id,
     context: cl_context,
     display: CLeglDisplayKHR,
     image: CLeglImageKHR,
     flags: cl_mem_flags,
     properties: *const cl_egl_image_properties_khr,
 ) -> Result<cl_mem, cl_int> {
-    let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
     let mem = cl_call_ext!(
         platform,
@@ -70,6 +71,7 @@ pub unsafe fn create_from_egl_image(
 /// Requires the `cl_khr_egl_image` extension.
 /// Calls `clEnqueueAcquireEGLObjectsKHR`.
 ///
+/// * `platform` - the `cl_platform_id` of the context `OpenCL` platform.
 /// * `command_queue` - a valid `OpenCL` `command_queue`.
 /// * `num_objects` - the number of memory objects to acquire.
 /// * `mem_objects` - the memory objects to acquire.
@@ -85,13 +87,13 @@ pub unsafe fn create_from_egl_image(
 #[cfg(any(feature = "cl_khr_egl_image", feature = "dynamic"))]
 #[inline]
 pub unsafe fn enqueue_acquire_egl_objects(
+    platform: cl_platform_id,
     command_queue: cl_command_queue,
     num_objects: cl_uint,
     mem_objects: *const cl_mem,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
-    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
     let status: cl_int = cl_call_ext!(
         platform,
@@ -116,6 +118,7 @@ pub unsafe fn enqueue_acquire_egl_objects(
 /// Requires the `cl_khr_egl_image` extension.
 /// Calls `clEnqueueReleaseEGLObjectsKHR`.
 ///
+/// * `platform` - the `cl_platform_id` of the context `OpenCL` platform.
 /// * `command_queue` - a valid `OpenCL` `command_queue`.
 /// * `num_objects` - the number of memory objects to acquire.
 /// * `mem_objects` - the memory objects to acquire.
@@ -131,13 +134,13 @@ pub unsafe fn enqueue_acquire_egl_objects(
 #[cfg(any(feature = "cl_khr_egl_image", feature = "dynamic"))]
 #[inline]
 pub unsafe fn enqueue_release_egl_objects(
+    platform: cl_platform_id,
     command_queue: cl_command_queue,
     num_objects: cl_uint,
     mem_objects: *const cl_mem,
     num_events_in_wait_list: cl_uint,
     event_wait_list: *const cl_event,
 ) -> Result<cl_event, cl_int> {
-    let platform = crate::command_queue::get_platform_id(command_queue)?;
     let mut event: cl_event = ptr::null_mut();
     let status: cl_int = cl_call_ext!(
         platform,
@@ -162,6 +165,7 @@ pub unsafe fn enqueue_release_egl_objects(
 /// Requires the `cl_khr_egl_event` extension
 /// Calls `clCreateEventFromEGLSyncKHR`.
 ///
+/// * `platform` - the `cl_platform_id` of the context `OpenCL` platform.
 /// * `context` - a valid `OpenCL` context.
 /// * `sync` - the handle to an `EGLSync` object.
 /// * `display` - the handle to an `EGLDisplay`.
@@ -175,11 +179,11 @@ pub unsafe fn enqueue_release_egl_objects(
 #[cfg(any(feature = "cl_khr_egl_event", feature = "dynamic"))]
 #[inline]
 pub unsafe fn create_event_from_egl_sync_khr(
+    platform: cl_platform_id,
     context: cl_context,
     sync: CLeglSyncKHR,
     display: CLeglDisplayKHR,
 ) -> Result<cl_event, cl_int> {
-    let platform = crate::context::get_platform_id(context)?;
     let mut status: cl_int = CL_INVALID_VALUE;
     let event: cl_event = cl_call_ext!(
         platform,
