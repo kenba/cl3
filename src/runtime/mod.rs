@@ -2043,7 +2043,7 @@ pub struct OpenCl {
     >,
 
     clCancelCommandsIMG:
-        Option<fn(event_list: *const cl_event, num_events_in_list: cl_uint) -> cl_int>,
+        Option<fn(event_list: *const cl_event, num_events_in_list: usize) -> cl_int>,
 
     clSetPerfHintQCOM: Option<fn(context: cl_context, perf_hint: cl_perf_hint_qcom) -> cl_int>,
 

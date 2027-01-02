@@ -2560,7 +2560,7 @@ pub unsafe fn get_svm_suggested_type_index_khr(
 #[cfg(any(feature = "cl_img_cancel_command", feature = "dynamic"))]
 pub fn cancel_commands_img(
     event_list: *const cl_event,
-    num_events_in_list: cl_uint,
+    num_events_in_list: usize,
 ) -> Result<(), cl_int> {
     let status = unsafe { cl_call!(clCancelCommandsIMG(event_list, num_events_in_list)) };
     if CL_SUCCESS == status {
