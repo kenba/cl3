@@ -2588,6 +2588,7 @@ pub fn set_perf_hint_qcom(context: cl_context, perf_hint: cl_perf_hint_qcom) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::command_queue::{create_command_queue, release_command_queue};
     use crate::context::{create_context, release_context};
     use crate::device::{CL_DEVICE_TYPE_GPU, get_device_ids, get_device_info};
     use crate::error_codes::error_text;
@@ -2710,6 +2711,61 @@ mod tests {
 
             unsafe {
                 release_program(program).unwrap();
+                release_context(context).unwrap();
+            }
+        }
+    }
+
+    #[cfg(any(feature = "cl_khr_command_buffer", feature = "dynamic"))]
+    #[test]
+    fn test_command_buffer_khr() {
+        let platform_ids = get_platform_ids().unwrap();
+
+        // Choose the first GPU device that supports cl_khr_command_buffer
+        let mut platform_id = platform_ids[0];
+        let mut device_id: Option<cl_device_id> = None;
+        'outer: for p in platform_ids {
+            let extensions: String = get_platform_info(p, CL_PLATFORM_EXTENSIONS).unwrap().into();
+            if extensions.contains(CL_KHR_COMMAND_BUFFER_EXTENSION_NAME) {
+                let device_ids = get_device_ids(p, CL_DEVICE_TYPE_ALL).unwrap();
+                for id in device_ids {
+                    let extensions: String =
+                        get_device_info(id, CL_DEVICE_EXTENSIONS).unwrap().into();
+                    if extensions.contains(CL_KHR_COMMAND_BUFFER_EXTENSION_NAME) {
+                        device_id = Some(id);
+                        platform_id = p;
+                        break 'outer;
+                    }
+                }
+            }
+        }
+
+        if let Some(device_id) = device_id {
+            let device_ids = vec![device_id];
+            let context = create_context(&device_ids, ptr::null(), None, ptr::null_mut()).unwrap();
+            let queue = unsafe {
+                create_command_queue(
+                    context,
+                    device_id,
+                    CL_QUEUE_PROFILING_ENABLE | CL_QUEUE_OUT_OF_ORDER_EXEC_MODE_ENABLE,
+                )
+                .unwrap()
+            };
+
+            let command_buffer =
+                create_command_buffer_khr(platform_id, &[queue], ptr::null()).unwrap();
+
+            let num_queues = get_command_buffer_info_khr(
+                platform_id,
+                command_buffer,
+                CL_COMMAND_BUFFER_NUM_QUEUES_KHR,
+            )
+            .unwrap();
+            assert_eq!(1, cl_uint::from(num_queues));
+
+            unsafe {
+                release_command_buffer_khr(platform_id, command_buffer).unwrap();
+                release_command_queue(queue).unwrap();
                 release_context(context).unwrap();
             }
         }
